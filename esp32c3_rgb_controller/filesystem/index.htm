@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="icon.png" type="image/x-icon">
+    <title>RGB controller</title>
+    <style>
+        @font-face {
+            font-family: 'Victor Mono';
+            src: url('Victor_Mono/VictorMono.ttf') format('truetype');
+        }
+
+        *, ::after, ::before {
+            box-sizing: border-box;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        img {
+            -webkit-user-drag: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+
+            user-select: none;
+        }
+
+        body {
+            background-color: #222222;
+
+            color: #ffffff;
+            font-family: 'Victor Mono';
+            font-size: 20px;
+
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 15px;
+
+            position: relative;
+        }
+
+        .controller {
+            border-radius: 8px;
+            background-color: #5a5a5a;
+
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: flex-start;
+            gap: 10px;
+            padding: 10px;
+
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+
+            max-width: 500px;
+            max-height: calc(min(1000px, 75%));
+            overflow-y: auto;
+
+            transition: opacity 0.5s;
+            opacity: 1;
+        }
+
+        .controller > * {
+            flex-shrink: 0;
+        }
+
+        .controller-closed {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .controller-overlay {
+            z-index: 50;
+        }
+
+        .container {
+            display: flex;
+            justify-content: flex-start;
+            gap: 10px;
+
+            background-color: #333333;
+            padding: 10px;
+            border-radius: 16px;
+        }
+
+        .container-in-scroll {
+            display: flex;
+            justify-content: flex-start;
+            gap: 10px;
+
+            background-color: #666666;
+            padding: 10px;
+            border-radius: 16px;
+
+            border: 2px solid #ffffff;
+        }
+
+        .big-button {
+            background-color: rgb(212, 212, 212);
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.1s;
+            border-radius: 8px;
+            color: #333333;
+            width: auto;
+            height: 48px;
+            border: 2px solid #ffffff;
+            text-align: center;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .big-input {
+            background-color: rgb(212, 212, 212);
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.1s;
+            border-radius: 8px;
+            color: #333333;
+            width: auto;
+            height: 48px;
+            border: 2px solid #ffffff;
+            text-align: center;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            color: #333333;
+            font-family: 'Victor Mono';
+            font-size: 20px;
+        }
+
+        .big-button:active {
+            background-color: rgb(121, 121, 121);
+        }
+
+        .container-verticle {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .vcontainer {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hcontainer {
+            display: flex;
+            flex-direction: row;
+            justify-content: flex-start;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .button {
+            background-color: rgb(212, 212, 212);
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.1s;
+            border-radius: 8px;
+            color: #333333;
+            width: 48px;
+            height: 48px;
+            border: 2px solid #ffffff;
+            font-size: 35px;
+        }
+
+        .button:active {
+            background-color: rgb(121, 121, 121);
+        }
+
+
+        .back-to {
+            background-color: rgb(209, 32, 32);
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.1s;
+            border-radius: 8px;
+            color: #333333;
+            width: 48px;
+            height: 48px;
+            border: 2px solid #ffffff;
+            color: #ffffff;
+            font-size: 35px;
+
+            background-image: url("back.svg");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: contain;
+        }
+
+        .restart-icon {
+            background-image: url("restart.svg");
+            background-repeat: no-repeat;
+            background-position: center 3px;
+            background-size: contain;
+        }
+
+        .back-to:active {
+            background-color: rgb(133, 12, 12);
+        }
+
+        
+
+        .button-flat {
+            background-color: rgb(212, 212, 212);
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.1s;
+            border-radius: 8px;
+            color: #333333;
+            width: 50px;
+            height: 25px;
+            border: 2px solid #ffffff;
+        }
+
+
+        .button-flat:active {
+            background-color: rgb(121, 121, 121);
+        }
+
+        .slider-wrap {
+            flex: 1;
+            position: relative;
+        }
+
+        .slider-wrap > * {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .slider-text {
+            font-size: 30px;
+            color: #ffffff;
+            text-shadow: 0px 0px 3px #000000;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        .slider {
+            flex: 1;
+            margin: 0;
+
+            appearance: none;
+            background: transparent;
+        }
+
+        /* Дорожка (полоса) */
+        .slider::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: #080808;
+            border-radius: 9999px;
+        }
+
+        /* Бегунок (кнопка) */
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: rgb(212, 212, 212);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            margin-top: -8px; /* Выравнивание бегунка по центру дорожки */
+            cursor: pointer;
+        }
+
+        .title {
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dynsize-title {
+            text-align: start;
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+        }
+
+        .constsize-title {
+            text-align: start;
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            width: 100px;
+        }
+
+        .constsize-wide-title {
+            text-align: start;
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            width: 200px;
+        }
+
+        .constsize-wide2-title {
+            text-align: start;
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            width: 250px;
+        }
+
+        .selecter {
+            all: unset;
+            box-sizing: border-box;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+
+            text-align: center;
+            color: #333333;
+            background-color: rgb(212, 212, 212);
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .filler {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: stretch;
+        }
+
+        .filler-line {
+            height: 2px;
+            border-radius: 9999px;
+            width: 100%;
+            background-color: #080808;
+        }
+
+        .bigfont {
+            font-size: 30px;
+        }
+
+        .developer-info {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 10px;
+            height: 50px;
+            width: 100%;
+            max-width: 600px;
+            background-color: rgb(91, 63, 26);
+            z-index: 1000;
+        }
+
+        .developer-image {
+            height: 100%;
+            aspect-ratio: 1 / 1;
+        }
+
+        .developer-title {
+            text-align: center;
+            flex: 1;
+        }
+
+        .smallfont {
+            font-size: 15px;
+        }
+
+        .size-normalizer {
+            position: relative;
+        }
+
+        .size-normalizer > * {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .colorpicker {
+            all: unset;
+            box-sizing: border-box;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+
+            cursor: pointer;
+            width: 50px;
+            height: 25px;
+        }
+
+        .colorpicker::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        .colorpicker::-webkit-color-swatch {
+            border: 2px solid #ffffff;
+            border-radius: 8px;
+        }
+
+        .numinput {
+            all: unset;
+            box-sizing: border-box;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+
+            cursor: pointer;
+            width: 50px;
+            height: 25px;
+
+            text-align: center;
+
+            outline: 2px solid #ffffff;
+            border-radius: 8px;
+            background-color: #444444;
+
+            font-size: 15px;
+        }
+
+        .round-select {
+            all: unset;
+            box-sizing: border-box;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+
+            cursor: pointer;
+            width: 120px;
+            height: 25px;
+
+            text-align: center;
+
+            outline: 2px solid #ffffff;
+            border-radius: 8px;
+            background-color: #444444;
+
+            font-size: 15px;
+        }
+
+        .round-select-big {
+            flex: 1;
+            height: 50px;
+            border-radius: 999px;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            font-size: 20px;
+        }
+
+        .switch {
+            appearance: none;
+
+            width: 50px;
+            height: 28px;
+
+            background: #ccc;
+            border-radius: 999px;
+
+            position: relative;
+            cursor: pointer;
+
+            transition: 0.2s;
+            margin: 0;
+        }
+
+        .switch::before {
+            content: "";
+
+            position: absolute;
+
+            width: 22px;
+            height: 22px;
+
+            left: 3px;
+            top: 3px;
+
+            border-radius: 50%;
+            background: white;
+
+            transition: 0.2s;
+        }
+
+        .switch:checked {
+            background: #4caf50;
+        }
+
+        .switch:checked::before {
+            transform: translateX(22px);
+        }
+
+        .enable-switch {
+            appearance: none;
+
+            width: 100px;
+            height: 50px;
+
+            background: #ccc;
+            border-radius: 999px;
+            outline: 2px solid #f5f5f5;
+
+            position: relative;
+            cursor: pointer;
+
+            transition: 0.2s;
+            margin: 0;
+        }
+
+        .enable-switch::before {
+            content: "";
+
+            position: absolute;
+
+            width: calc(50px - (6px * 2));
+            height: calc(50px - (6px * 2));
+
+            left: 6px;
+            top: 6px;
+
+            border-radius: 50%;
+            background: white;
+
+            transition: 0.2s;
+            outline: 2px solid #acacac;
+        }
+
+        .enable-switch:checked {
+            background: #4caf50;
+            outline: 2px solid #61ea68;
+        }
+
+        .enable-switch:checked::before {
+            transform: translateX(calc(100px - 50px));
+            outline: 2px solid #94ff99;
+        }
+
+        .mini-switch {
+            appearance: none;
+
+            width: 50px;
+            height: 25px;
+
+            background: #ccc;
+            border-radius: 999px;
+            outline: 2px solid #f5f5f5;
+
+            position: relative;
+            cursor: pointer;
+
+            transition: 0.2s;
+            margin: 0;
+        }
+
+        .mini-switch::before {
+            content: "";
+
+            position: absolute;
+
+            width: calc(25px - (3px * 2));
+            height: calc(25px - (3px * 2));
+
+            left: 3px;
+            top: 3px;
+
+            border-radius: 50%;
+            background: white;
+
+            transition: 0.2s;
+            outline: 2px solid #acacac;
+        }
+
+        .mini-switch:checked {
+            background: #c15151;
+            outline: 2px solid #ff0000;
+        }
+
+        .mini-switch:checked::before {
+            transform: translateX(calc(50px - 25px));
+            outline: 2px solid #ff3131;
+        }
+
+        .switch-red:checked {
+            background: #c15151;
+            outline: 2px solid #ff0000;
+        }
+
+        .switch-red:checked::before {
+            outline: 2px solid #ff3131;
+        }
+
+        .fan-switch {
+            appearance: none;
+
+            width: 150px;
+            height: 50px;
+
+            background: #ccc;
+            border-radius: 999px;
+            outline: 2px solid #f5f5f5;
+
+            position: relative;
+            cursor: pointer;
+
+            transition: 0.2s;
+            margin: 0;
+        }
+
+        .fan-switch::before {
+            content: "";
+
+            position: absolute;
+
+            width: calc(50px - (6px * 2));
+            height: calc(50px - (6px * 2));
+
+            left: 6px;
+            top: 6px;
+
+            border-radius: 50%;
+            background: white;
+
+            transition: 0.2s;
+            outline: 2px solid #acacac;
+
+            background-image: url("icon1.png");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 22px 22px;
+        }
+
+        .fan-switch.en-1,
+        .fan-switch.en-2 {
+            background: #4cafa0;
+            outline: 2px solid #61ead3;
+        }
+
+        .fan-switch.en-1::before {
+            transform: translateX(calc(100px - 50px));
+            outline: 2px solid #98ffee;
+
+            background-image: url("icon2.png");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 22px 22px;
+        }
+
+        .fan-switch.en-2::before {
+            transform: translateX(calc(150px - 50px));
+            outline: 2px solid #98ffee;
+
+            background-image: url("icon3.png");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 22px 22px;
+        }
+
+        .maincontainer {
+            box-shadow: 0px 0px 16px #4aa54f;
+            background-color: #214e23;
+        }
+
+        .maincontainer-filler-line {
+            background-color: #4aa54f;
+        }
+
+        .redcontainer {
+            box-shadow: 0px 0px 16px #a54a4a;
+            background-color: #4e2121;
+        }
+
+        .redcontainer-filler-line {
+            background-color: #a54a4a;
+        }
+
+        .bluecontainer {
+            box-shadow: 0px 0px 16px #4aa0a5;
+            background-color: #214a4e;
+        }
+
+        .bluecontainer-filler-line {
+            background-color: #4aa0a5;
+        }
+
+        .loading-process {
+            position: absolute;
+            top: 0px;
+            left: 0px;
+            width: 100%;
+            height: 100%;
+
+            background-color: #6b6b6b78;
+            backdrop-filter: blur(20px);
+
+            z-index: 100;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            font-size: 20vw;
+
+            overflow: hidden;
+
+            text-shadow: 0px 0px 6px #000000;
+        }
+
+        .scroll-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 10px;
+
+            background-color: #333333;
+            padding: 10px;
+            border-radius: 16px;
+
+            height: 300px;
+
+            overflow-y: auto;
+            overflow-x: hidden;
+
+            clip-path: inset(0 round 15px);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.08); 
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.35); 
+            border-radius: 10px;
+            border: 2px solid transparent; 
+            background-clip: padding-box;
+        }
+
+        .disabled-element {
+            cursor: not-allowed;
+            pointer-events: none;
+            filter: brightness(80%);
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-process" id="loading-process">
+        LOADING
+    </div>
+
+    <div class="loading-process" style="font-size: 10vw; display: none;" id="disconnect_screen">
+        DISCONNECTED
+        <br/>
+        <br/>
+        connect with a new name and/or password to continue
+    </div>
+
+    <div class="title bigfont">Fursuit controller</div>
+
+    <div class="controller controller-closed controller-overlay" id="additional-anim-setup">
+        <div class="container maincontainer">
+            <div class="hcontainer">
+                <button class="back-to back-to-anim-setup"></button>
+                <div class="dynsize-title">Animation</div>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="constsize-title">Speed</div>
+            <div class="slider-wrap">
+                <input type="range" min="1" max="1" value="0" class="slider" id="speed_slider">
+                <div class="slider-text" id="speed_text"></div>
+            </div>
+            <button id="speed_reset" class="button restart-icon"></button>
+        </div>
+
+        <div class="container">
+            <div class="constsize-title">Scale</div>
+            <div class="slider-wrap">
+                <input type="range" min="200" max="4000" value="0" class="slider" id="animscale_slider">
+                <div class="slider-text" id="animscale_text"></div>
+            </div>
+            <button id="animscale_reset" class="button restart-icon"></button>
+        </div>
+
+        <div class="container">
+            <div class="constsize-title">Light</div>
+            <div class="slider-wrap">
+                <input type="range" min="0" max="255" value="0" class="slider" id="animlight_slider">
+                <div class="slider-text" id="animlight_text"></div>
+            </div>
+            <button id="animlight_reset" class="button restart-icon"></button>
+        </div>
+    </div>
+
+    <div class="controller controller-closed controller-overlay" id="anim-setup">
+        <div class="container maincontainer">
+            <div class="hcontainer">
+                <button class="back-to back-to-main"></button>
+                <div class="dynsize-title">Animation</div>
+            </div>
+
+            <div class="filler">
+                <div class="filler-line maincontainer-filler-line"></div>
+            </div>
+
+            <input type="checkbox" id="enable-animation" class="enable-switch">
+        </div>
+
+        <div class="container redcontainer" id="anim-global-control">
+            <input type="checkbox" id="all-animation-leds-en" class="enable-switch switch-red">
+        </div>
+
+        <div class="scroll-container" id="animation_scroll_container">
+        </div>
+
+        <div class="hcontainer">
+            <div class="big-button" id="reset_anim_settings" style="flex: 1;">
+                Reset
+            </div>
+
+            <div class="big-button" id="additional_anim_settings" style="flex: 1;">
+                Settings
+            </div>
+        </div>
+    </div>
+
+    <div class="controller controller-closed controller-overlay" id="led-setup">
+        <div class="container maincontainer">
+            <div class="hcontainer">
+                <button class="back-to back-to-main"></button>
+                <div class="dynsize-title">
+                    Separate
+                    <br/>
+                    colors
+                </div>
+            </div>
+
+            <div class="filler">
+                <div class="filler-line maincontainer-filler-line"></div>
+            </div>
+
+            <input type="checkbox" id="enable-separate" class="enable-switch">
+        </div>
+
+        <div class="scroll-container" id="separate_scroll_container">
+        </div>
+
+        <div class="big-button" id="reset_separate_colors">
+            Reset
+        </div>
+    </div>
+
+    <div class="controller controller-closed controller-overlay" id="wifi-setup">
+        <div class="container maincontainer">
+            <div class="hcontainer">
+                <button class="back-to back-to-device-setup"></button>
+                <div class="dynsize-title">Wifi setup</div>
+            </div>
+        </div>
+
+        <div class="container maincontainer">
+            <div class="hcontainer">
+                <div class="constsize-title">Change name</div>
+            </div>
+
+            <div class="filler">
+                <div class="filler-line maincontainer-filler-line"></div>
+            </div>
+
+            <input type="checkbox" id="change_name" class="enable-switch">
+        </div>
+
+        <input type="text" class="big-input" placeholder="New name" id="new_wifi_ssid"></input>
+
+        <div class="container maincontainer">
+            <div class="hcontainer">
+                <div class="constsize-title">Change password</div>
+            </div>
+
+            <div class="filler">
+                <div class="filler-line maincontainer-filler-line"></div>
+            </div>
+
+            <input type="checkbox" id="change_password" class="enable-switch">
+        </div>
+
+        <input type="password" class="big-input" placeholder="New password" id="new_wifi_passwd1"></input>
+        <input type="password" class="big-input" placeholder="Confirm password" id="new_wifi_passwd2"></input>
+
+        <div class="big-button" id="apply_wifi_settings">
+            Apply and disconnect
+        </div>
+    </div>
+
+    <div class="controller controller-closed controller-overlay" id="device-setup">
+        <div class="container maincontainer">
+            <div class="hcontainer">
+                <button class="back-to back-to-main"></button>
+
+                <div class="dynsize-title">Device settings</div>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="constsize-title">Leds</div>
+            <div class="slider-wrap">
+                <input type="range" min="1" max="1" value="0" class="slider" id="leds_slider">
+                <div class="slider-text" id="leds_text"></div>
+            </div>
+            <button id="leds_reset" class="button restart-icon"></button>
+        </div>
+
+        <div class="big-button" id="change-wifi-open">
+            Wifi settings
+        </div>
+    </div>
+
+    <div class="controller" id="main-setup">
+        <div class="container maincontainer">
+            <div class="constsize-title">Enabled</div>
+
+            <div class="filler">
+                <div class="filler-line maincontainer-filler-line"></div>
+            </div>
+
+            <input type="checkbox" id="enable-switch" class="enable-switch">
+        </div>
+
+        <div class="container">
+            <div class="constsize-title">Light</div>
+            <div class="slider-wrap">
+                <input type="range" min="0" max="255" value="0" class="slider" id="light_slider">
+                <div class="slider-text" id="light_text"></div>
+            </div>
+            <button id="light_reset" class="button restart-icon"></button>
+        </div>
+        
+        <div class="container">
+            <div class="constsize-title">Colors</div>
+
+            <div class="filler">
+                <div class="filler-line"></div>
+            </div>
+
+            <div class="vcontainer">
+                <div class="title smallfont">Main</div>
+                <input class="colorpicker" type="color" id="primary_color">
+            </div>
+            
+            <div class="vcontainer">
+                <div class="title smallfont">Sep</div>
+                <button class="button-flat" id="separate-button">Set</button>
+            </div>
+
+            <div class="vcontainer">
+                <div class="title smallfont">Anim</div>
+                <button class="button-flat" id="animation-button">Set</button>
+            </div>
+        </div>
+
+        <div class="container bluecontainer">
+            <div class="constsize-title">Fan</div>
+
+            <div class="filler">
+                <div class="filler-line bluecontainer-filler-line"></div>
+            </div>
+
+            <input type="checkbox" id="fan-switch" class="fan-switch">
+        </div>
+
+        <div class="container">
+            <div class="constsize-title">Enabled</div>
+            <div class="slider-wrap">
+                <input type="range" min="1" max="300" value="0" class="slider" id="en_fan_slider">
+                <div class="slider-text" id="en_fan_text"></div>
+            </div>
+            <button id="en_fan_reset" class="button restart-icon"></button>
+        </div>
+
+        <div class="container">
+            <div class="constsize-title">Disabled</div>
+            <div class="slider-wrap">
+                <input type="range" min="1" max="300" value="0" class="slider" id="dis_fan_slider">
+                <div class="slider-text" id="dis_fan_text"></div>
+            </div>
+            <button id="dis_fan_reset" class="button restart-icon"></button>
+        </div>
+
+        <div class="big-button" id="device-settings">
+            Device settings
+        </div>
+    </div>
+
+    <div class="developer-info" id="developer-info">
+        <div class="size-normalizer developer-image">
+            <img src="icon.png"></img>
+        </div>
+        <div class="developer-title smallfont">
+            Сделано лапками выдры Logiкусь
+        </div>
+    </div>
+
+    <script>
+        const max_leds_count = 32;
+
+        function map(value, inMin, inMax, outMin, outMax) {
+            return outMin + (value - inMin) * (outMax - outMin) / (inMax - inMin);
+        }
+
+        function mostFrequent(arr) {
+            const counts = new Map();
+            for (const s of arr) counts.set(s, (counts.get(s) ?? 0) + 1);
+
+            let top = null, max = 0;
+            for (const [s, n] of counts) {
+                if (n > max) { max = n; top = s; }
+            }
+            return top;
+        }
+
+        const distance = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+
+        function bindLongPress(element, callback, delay=600, captureButton=0, cancelMoveDist=10) {
+            let timerId = null;
+            let lastActualEvent = null;
+            let fisrtEvent = null;
+
+            const start = () => {
+                if (timerId != null) return;
+                timerId = setTimeout(() => {
+                    timerId = null;
+                    callback(lastActualEvent);
+                }, delay);
+            };
+
+            const cancel = (e) => {
+                if (e && (!lastActualEvent || e.pointerId != lastActualEvent.pointerId)) return;
+
+                if (timerId != null) clearTimeout(timerId);
+                
+                timerId = null;
+                lastActualEvent = null;
+                fisrtEvent = null;
+            };
+
+            const controller = new AbortController()
+            const listenerOptions = { signal: controller.signal };
+
+            element.addEventListener("pointerdown", (e) => {
+                if (e.button != captureButton || lastActualEvent) return;
+                lastActualEvent = e;
+                fisrtEvent = e;
+                start();
+            }, listenerOptions);
+
+            element.addEventListener("pointermove", (e) => {
+                if (!lastActualEvent || !fisrtEvent || e.pointerId != lastActualEvent.pointerId) return;
+                lastActualEvent = e;
+
+                let dist = distance(fisrtEvent.clientX, fisrtEvent.clientY, lastActualEvent.clientX, lastActualEvent.clientY);
+                if (dist > cancelMoveDist) cancel();
+            }, listenerOptions);
+
+            element.addEventListener("pointerup", cancel, listenerOptions);
+            element.addEventListener("pointercancel", cancel, listenerOptions);
+            element.addEventListener("lostpointercapture", cancel, listenerOptions);
+
+            element.addEventListener("contextmenu", (e) => {
+                e.preventDefault();
+            }, listenerOptions);
+
+            element.addEventListener("selectstart", (e) => {
+                e.preventDefault();
+            }, listenerOptions);
+
+            controller.signal.addEventListener("abort", () => cancel(), { once: true });
+            return () => controller.abort();
+        }
+
+        function bindLongPress_sliderEdit(slider) {
+            bindLongPress(slider, () => {
+                if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+                const result = prompt(`Enter slider value (${slider.min} - ${slider.max}):`, slider.value);
+                setTimeout(() => {
+                    if (document.activeElement instanceof HTMLElement)
+                        document.activeElement.blur();
+                }, 50);
+
+                if (result != null) {
+                    if (slider._setValue) {
+                        slider._setValue(result, true);
+                    } else {
+                        slider.value = result;
+                    }
+                }
+            });
+        }
+
+        function bindMultiSwitch(element, positionsCount, changePositionCallback) {
+            let position = 0;
+
+            const updateSwitchPos = () => {
+                for (let i = 0; i < positionsCount; i++) {
+                    element.classList.remove(`en-${i}`);
+                }
+
+                element.classList.add(`en-${position}`);
+            };
+
+            element.addEventListener("click", () => {
+                position = position + 1;
+                if (position >= positionsCount) position = 0;
+                updateSwitchPos();
+                changePositionCallback(position);
+            });
+
+            return (_position) => {
+                position = _position;
+                updateSwitchPos();
+            };
+        }
+
+        function send(name, data="") {
+            return fetch(`http://${window.location.hostname}/${name}`, {
+                method: "POST",
+                body: data,
+                headers: {
+                    "Content-type": "application/json; charset=UTF-8"
+                }
+            });
+        }
+
+        function bindSlider(slider, resetButtonName, textName, defaultValue, encodeCallback, endpointBasename, noSendWithoutSave=false, postSaveCallback) {
+            let endpointWithSave = `${endpointBasename}_and_save`
+
+            let lastExecutionTime = 0;
+            const throttleDelay = 200;
+            let timerId = null;
+
+            const textObj = document.getElementById(textName);
+            textObj.textContent = slider.value;
+
+            slider.oninput = function() {
+                textObj.textContent = slider.value;
+
+                if (noSendWithoutSave) return;
+
+                const currentTime = Date.now();
+                if (currentTime - lastExecutionTime >= throttleDelay) {
+                    send(endpointBasename, encodeCallback(slider.value));
+                    lastExecutionTime = currentTime;
+                }
+
+                if (timerId) clearTimeout(timerId);
+                timerId = setTimeout(() => {
+                    send(endpointBasename, encodeCallback(slider.value));
+                    lastExecutionTime = Date.now();
+                    timerId = null;
+                }, throttleDelay);
+            }
+
+            const sendAndRunCallback = () => {
+                send(endpointWithSave, encodeCallback(slider.value));
+                if (postSaveCallback) postSaveCallback(slider.value);
+            };
+
+            slider.addEventListener('pointerup', function() {
+                if (timerId) clearTimeout(timerId);
+                timerId = null;
+                
+                send(endpointWithSave, encodeCallback(slider.value));
+                if (postSaveCallback) postSaveCallback(slider.value);
+            });
+
+            document.getElementById(resetButtonName).addEventListener('click', () => {
+                if (timerId) clearTimeout(timerId);
+                timerId = null;
+
+                slider.value = defaultValue;
+                textObj.textContent = defaultValue;
+                sendAndRunCallback();
+            });
+
+            slider._setValue = (value, runCallback=false) => {
+                slider.value = value;
+                textObj.textContent = slider.value;
+                if (runCallback) sendAndRunCallback();
+            };
+
+            bindLongPress_sliderEdit(slider);
+        }
+
+        function sliderFormatByte(value) {
+            return new Uint8Array([value])
+        }
+
+        function sliderFormatString(value) {
+            return value.toString()
+        }
+
+        function fetchCallbackBinary(name, callback) {
+            fetch(`http://${window.location.hostname}/${name}`, {cache: 'no-store'})
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok')
+                    }
+                    return response.arrayBuffer()
+                })
+                .then(callback)
+                .catch(error => {
+                    console.error('There was a problem with the fetch operation:', error)
+                })
+        }
+
+        function fetchCallback(name, callback) {
+            fetch(`http://${window.location.hostname}/${name}`, {cache: 'no-store'})
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok')
+                    }
+                    return response.text()
+                })
+                .then(callback)
+                .catch(error => {
+                    console.error('There was a problem with the fetch operation:', error)
+                })
+        }
+
+        function hexToRgb(hex) {
+            const r = parseInt(hex.slice(1, 3), 16)
+            const g = parseInt(hex.slice(3, 5), 16)
+            const b = parseInt(hex.slice(5, 7), 16)
+
+            return { r, g, b }
+        }
+
+        function rgbToHex(r, g, b) {
+            const toHex = (v) => {
+                const hex = v.toString(16);
+                return hex.length === 1 ? "0" + hex : hex;
+            };
+
+            return "#" + toHex(r) + toHex(g) + toHex(b);
+        }
+
+        function selectController(id) {
+            document.querySelectorAll(".controller").forEach(element => {
+                element.classList.add("controller-closed");
+            });
+            document.getElementById(id).classList.remove("controller-closed");
+        }
+
+        // --------------------- enable switch
+        
+        const enable_switch = document.getElementById("enable-switch");
+
+        enable_switch.addEventListener("change", e => {
+            send("set_enabled", new Uint8Array([enable_switch.checked ? 1 : 0]));
+        });
+
+        // --------------------- enable separate
+
+        const enable_separate = document.getElementById("enable-separate");
+
+        enable_separate.addEventListener("change", e => {
+            send("set_separate_enabled", new Uint8Array([enable_separate.checked ? 1 : 0]));
+        });
+
+        // --------------------- enable animation
+
+        const enable_animation = document.getElementById("enable-animation");
+
+        enable_animation.addEventListener("change", e => {
+            send("set_animation_enabled", new Uint8Array([enable_animation.checked ? 1 : 0]));
+        });
+
+        // --------------------- primary color
+        
+        const primary_color = document.getElementById("primary_color")
+        primary_color.addEventListener("change", (event) => {
+            let rgb = hexToRgb(event.target.value)
+            send("set_primary_color", new Uint8Array([rgb.r, rgb.g, rgb.b]));
+        });
+
+        // --------------------- light slider
+
+        const light_slider = document.getElementById("light_slider");
+        bindSlider(light_slider, 'light_reset', 'light_text', 64, sliderFormatByte, "set_light");
+
+        // --------------------- fan switch
+
+        const fan_switch = document.getElementById("fan-switch");
+
+        const setFanSwitchPosition = bindMultiSwitch(fan_switch, 3, (position) => {
+            send("set_fan", new Uint8Array([position]));
+        });
+
+        // --------------------- en_fan_slider
+
+        const en_fan_slider = document.getElementById("en_fan_slider");
+        bindSlider(en_fan_slider, 'en_fan_reset', 'en_fan_text', 10, sliderFormatString, "set_en_fan", true);
+
+        // --------------------- dis_fan_slider
+
+        const dis_fan_slider = document.getElementById("dis_fan_slider");
+        bindSlider(dis_fan_slider, 'dis_fan_reset', 'dis_fan_text', 30, sliderFormatString, "set_dis_fan", true);
+
+        // --------------------- leds slider
+
+        let realloc_elements_count;
+
+        const leds_slider = document.getElementById("leds_slider");
+        leds_slider.max = max_leds_count;
+        bindSlider(leds_slider, 'leds_reset', 'leds_text', 16, sliderFormatByte, "set_led_count", true, ledsCount => realloc_elements_count(ledsCount));
+
+        // --------------------- sub menu open
+
+        const change_name = document.getElementById("change_name");
+        const change_password = document.getElementById("change_password");
+        const new_wifi_ssid = document.getElementById("new_wifi_ssid");
+        const change_wifi_open = document.getElementById("change-wifi-open");
+
+        document.getElementById("separate-button").addEventListener("click", () => selectController("led-setup"));
+        document.getElementById("animation-button").addEventListener("click", () => selectController("anim-setup"));
+        document.getElementById("device-settings").addEventListener("click", () => selectController("device-setup"));
+        
+        change_wifi_open.addEventListener("click", () => {
+            if (change_wifi_open.disabled) return;
+            change_wifi_open.disabled = true;
+            change_wifi_open.classList.add("disabled-element");
+
+            change_name.checked = false;
+            change_password.checked = false;
+
+            fetchCallback("get_ssid", current_ssid => {
+                new_wifi_ssid.value = current_ssid;
+                selectController("wifi-setup");
+            });
+        });
+
+        // --------------------- wifi setup
+
+        const new_wifi_passwd1 = document.getElementById("new_wifi_passwd1");
+        const new_wifi_passwd2 = document.getElementById("new_wifi_passwd2");
+        const apply_wifi_settings = document.getElementById("apply_wifi_settings");
+        const disconnect_screen = document.getElementById("disconnect_screen");
+        const developer_info = document.getElementById("developer-info");
+
+        apply_wifi_settings.addEventListener("click", () => {
+            if (apply_wifi_settings.disabled) return;
+            apply_wifi_settings.disabled = true;
+            apply_wifi_settings.classList.add("disabled-element");
+
+            const cancel = () => {
+                apply_wifi_settings.disabled = false;
+                apply_wifi_settings.classList.remove("disabled-element");
+            };
+
+            const disconnect_screen_open = () => {
+                disconnect_screen.style.display = '';
+                developer_info.style.zIndex = '';
+            };
+
+            const sendList = [];
+
+            if (change_name.checked) {
+                sendList.push(["change_ssid", new_wifi_ssid.value]);
+            }
+
+            if (change_password.checked) {
+                if (new_wifi_passwd1.value != new_wifi_passwd2.value) {
+                    alert("passwords don't match");
+                    cancel();
+                    return;
+                }
+                sendList.push(["change_password", new_wifi_passwd1.value]);
+            }
+
+            if (sendList.length == 0) {
+                alert("change either the network name or the password");
+                cancel();
+                return;
+            }
+
+            let sendListIndex = -1;
+            let sendNext
+            sendNext = () => {
+                sendListIndex = sendListIndex + 1;
+
+                if (sendListIndex >= sendList.length) {
+                    fetchCallback("apply_wifi_changes", (err) => {
+                        if (err != "OK") {
+                            alert(err);
+                            cancel();
+                        } else {
+                            disconnect_screen_open();
+                        }
+                    });
+                    
+                    return;
+                }
+
+                const sendData = sendList[sendListIndex];
+                send(sendData[0], sendData[1]).then(_ => sendNext());
+            };
+
+            sendNext();
+        });
+
+        function update_enabled_wifi_fields() {
+            if (change_name.checked) {
+                new_wifi_ssid.classList.remove("disabled-element");
+            } else {
+                new_wifi_ssid.classList.add("disabled-element");
+            }
+
+            if (change_password.checked) {
+                new_wifi_passwd1.classList.remove("disabled-element");
+                new_wifi_passwd2.classList.remove("disabled-element");
+            } else {
+                new_wifi_passwd1.classList.add("disabled-element");
+                new_wifi_passwd2.classList.add("disabled-element");
+            }
+        }
+
+        change_name.addEventListener("change", () => update_enabled_wifi_fields());
+        change_password.addEventListener("change", () => update_enabled_wifi_fields());
+        update_enabled_wifi_fields();
+
+        // --------------------- back to
+
+        document.querySelectorAll(".back-to-main").forEach(element => {
+            element.addEventListener("click", () => selectController("main-setup"));
+        });
+
+        document.querySelectorAll(".back-to-device-setup").forEach(element => {
+            element.addEventListener("click", () => {
+                selectController("device-setup");
+
+                change_wifi_open.disabled = false;
+                change_wifi_open.classList.remove("disabled-element");
+            });
+        });
+
+        // --------------------- separate menu
+
+        const separate_scroll_container = document.getElementById("separate_scroll_container");
+
+        let separate_elements = [];
+
+        const en_separate_global_switch = () => {
+            if (!enable_separate.checked) {
+                enable_separate.checked = true;
+                send("set_separate_enabled", new Uint8Array([1]));
+            }
+        };
+
+        const alloc_separate_element = (idx, enabled, r, g, b) => {
+            const send_data = () => {
+                send("set_separate_color", new Uint8Array([idx, enabled ? 1 : 0, r, g, b]));
+            };
+            
+            const separate_element = document.createElement("div");
+            separate_element.classList.add("container-in-scroll");
+
+            const text_title = document.createElement("div");
+            text_title.textContent = idx + 1;
+            separate_element.appendChild(text_title);
+
+            const sep = document.createElement("div");
+            sep.classList.add("filler");
+            separate_element.appendChild(sep);
+
+            const sep_line = document.createElement("div");
+            sep_line.classList.add("filler-line");
+            sep.appendChild(sep_line);
+
+            const enabled_checkbox = document.createElement("input");
+            enabled_checkbox.classList.add("mini-switch");
+            enabled_checkbox.type = 'checkbox';
+            enabled_checkbox.checked = enabled;
+            enabled_checkbox.addEventListener("change", e => {
+                enabled = enabled_checkbox.checked;
+                if (enabled) en_separate_global_switch();
+                send_data();
+            });
+            separate_element.appendChild(enabled_checkbox);
+
+            const colorpicker = document.createElement("input");
+            colorpicker.classList.add("colorpicker");
+            colorpicker.type = 'color';
+            colorpicker.value = rgbToHex(r, g, b);
+            colorpicker.addEventListener("change", (event) => {
+                en_separate_global_switch();
+
+                enabled_checkbox.checked = true;
+                let rgb = hexToRgb(event.target.value)
+                r = rgb.r;
+                g = rgb.g;
+                b = rgb.b;
+                enabled = enabled_checkbox.checked;
+                send_data();
+            });
+            separate_element.appendChild(colorpicker);
+
+            separate_scroll_container.appendChild(separate_element);
+
+            separate_elements.push([separate_element, () => {
+                enabled = false;
+                r = 0;
+                g = 0;
+                b = 0;
+
+                enabled_checkbox.checked = enabled;
+                colorpicker.value = rgbToHex(r, g, b);
+            }]);
+        }
+
+        const alloc_separate_elements = (bytes) => {
+            let count = bytes[0];
+            for (let i = 0; i < count; i++) {
+                let startColorIdx = 1 + count + (i * 3);
+                alloc_separate_element(i, bytes[1 + i] > 0, bytes[startColorIdx], bytes[startColorIdx + 1], bytes[startColorIdx + 2]);
+            }
+        };
+
+        document.getElementById("reset_separate_colors").addEventListener("click", () => {
+            separate_elements.forEach(arr => {
+                arr[1]();
+            });
+            enable_separate.checked = false;
+            send("reset_separate_all");
+        });
+
+        // --------------------- animation menu
+
+        const animation_scroll_container = document.getElementById("animation_scroll_container");
+
+        let animation_elements = [];
+
+        const animation_list = [
+            "Hue",
+            "A",
+            "SD",
+            "EE",
+            "GG"
+        ];
+
+        const en_animation_global_switch = () => {
+            if (!enable_animation.checked) {
+                enable_animation.checked = true;
+                send("set_animation_enabled", new Uint8Array([1]));
+            }
+        };
+
+        const speed_slider = document.getElementById("speed_slider");
+        speed_slider.max = 1000;
+        bindSlider(speed_slider, 'speed_reset', 'speed_text', 500, sliderFormatString, "set_animation_speed", false);
+
+        const animscale_slider = document.getElementById("animscale_slider");
+        bindSlider(animscale_slider, 'animscale_reset', 'animscale_text', 1000, sliderFormatString, "set_animation_scale", false);
+
+        const animlight_slider = document.getElementById("animlight_slider");
+        bindSlider(animlight_slider, 'animlight_reset', 'animlight_text', 255, sliderFormatByte, "set_animation_light", false);
+
+        const anim_global_control = document.getElementById("anim-global-control");
+        const all_animation_leds_en = document.getElementById("all-animation-leds-en");
+
+        const add_options = (selectedMode) => {
+            animation_list.forEach(name => {
+                const option = document.createElement("option");
+                option.textContent = name;
+                selectedMode.appendChild(option);
+            });
+        };
+
+        all_animation_leds_en.addEventListener("change", (event) => {
+            if (all_animation_leds_en.checked) en_animation_global_switch();
+            for (const [i, separate_element] of animation_elements.entries())
+                separate_element[0].enabled_checkbox.checked = all_animation_leds_en.checked;
+
+            send("set_animation_all_en", new Uint8Array([all_animation_leds_en.checked]));
+        });
+
+        const update_global_anim_control = () => {
+            let global_enable = false;
+            for (const [i, separate_element] of animation_elements.entries()) {
+                if (separate_element[0].enabled_checkbox.checked) {
+                    global_enable = true;
+                    break;
+                }
+            }
+            all_animation_leds_en.checked = global_enable;
+
+            anim_global_control.querySelectorAll("select").forEach(el => {
+                el.remove();
+            });
+
+            const allEnabledModes = [];
+
+            for (const [i, separate_element] of animation_elements.entries()) {
+                allEnabledModes.push(separate_element[0].selectedMode.selectedIndex);
+            }
+
+            console.log(allEnabledModes, mostFrequent(allEnabledModes));
+
+            const selectedMode = document.createElement("select");
+            selectedMode.classList.add("round-select");
+            selectedMode.classList.add("round-select-big");
+            selectedMode.addEventListener("change", (event) => {
+                for (const [i, separate_element] of animation_elements.entries())
+                    separate_element[0].selectedMode.selectedIndex = selectedMode.selectedIndex;
+                
+                send("set_animation_all_mode", new Uint8Array([selectedMode.selectedIndex]));
+            });
+            anim_global_control.prepend(selectedMode);
+            add_options(selectedMode);
+            selectedMode.selectedIndex = mostFrequent(allEnabledModes);
+        };
+
+        const alloc_animation_element = (idx, enabled, mode) => {
+            const send_data = () => {
+                send("set_animation_mode", new Uint8Array([idx, enabled ? 1 : 0, mode]));
+            };
+            
+            const separate_element = document.createElement("div");
+            separate_element.classList.add("container-in-scroll");
+
+            const text_title = document.createElement("div");
+            text_title.textContent = idx + 1;
+            separate_element.appendChild(text_title);
+
+            const sep = document.createElement("div");
+            sep.classList.add("filler");
+            separate_element.appendChild(sep);
+
+            const sep_line = document.createElement("div");
+            sep_line.classList.add("filler-line");
+            sep.appendChild(sep_line);
+
+            const enabled_checkbox = document.createElement("input");
+            enabled_checkbox.classList.add("mini-switch");
+            enabled_checkbox.type = 'checkbox';
+            enabled_checkbox.checked = enabled;
+            enabled_checkbox.addEventListener("change", e => {
+                enabled = enabled_checkbox.checked;
+                if (enabled) en_animation_global_switch();
+                update_global_anim_control();
+                send_data();
+            });
+            separate_element.appendChild(enabled_checkbox);
+
+            const selectedMode = document.createElement("select");
+            selectedMode.classList.add("round-select");
+            selectedMode.addEventListener("change", (event) => {
+                en_animation_global_switch();
+
+                enabled_checkbox.checked = true;
+                enabled = enabled_checkbox.checked;
+                mode = selectedMode.selectedIndex;
+                update_global_anim_control();
+                send_data();
+            });
+            add_options(selectedMode);
+            selectedMode.selectedIndex = mode;
+
+            separate_element.selectedMode = selectedMode;
+            separate_element.enabled_checkbox = enabled_checkbox;
+            separate_element.appendChild(selectedMode);
+
+            animation_scroll_container.appendChild(separate_element);
+
+            animation_elements.push([separate_element, () => {
+                enabled = false;
+                mode = 0;
+
+                enabled_checkbox.checked = enabled;
+                selectedMode.selectedIndex = mode;
+                update_global_anim_control();
+            }]);
+        }
+
+        const alloc_animation_elements = (bytes) => {
+            let count = bytes[0];
+            for (let i = 0; i < count; i++) {
+                alloc_animation_element(i, bytes[1 + i] > 0, bytes[1 + count + i]);
+            }
+            update_global_anim_control();
+        };
+
+        document.getElementById("reset_anim_settings").addEventListener("click", () => {
+            animation_elements.forEach(arr => {
+                arr[1]();
+            });
+            enable_animation.checked = false;
+            send("reset_animation_all");
+        });
+
+        document.getElementById("additional_anim_settings").addEventListener("click", () => selectController("additional-anim-setup"));
+        document.querySelector(".back-to-anim-setup").addEventListener("click", () => {
+            selectController("anim-setup");
+        });
+
+        // ---------------------
+
+        realloc_elements_count = (ledsCount) => {
+            if (ledsCount > separate_elements.length) {
+                let new_count = ledsCount - separate_elements.length;
+                
+                for (let i = 0; i < new_count; i++) {
+                    alloc_separate_element(separate_elements.length, false, 0, 0, 0);
+                }
+            } else if (ledsCount < separate_elements.length) {
+                let del_count = separate_elements.length - ledsCount;
+
+                separate_elements.splice(-del_count);
+                for (let i = 0; i < del_count; i++) {
+                    separate_scroll_container.lastElementChild.remove();
+                }
+            }
+
+            if (ledsCount > animation_elements.length) {
+                let new_count = ledsCount - animation_elements.length;
+                
+                for (let i = 0; i < new_count; i++) {
+                    alloc_animation_element(animation_elements.length, false, 0);
+                }
+            } else if (ledsCount < animation_elements.length) {
+                let del_count = animation_elements.length - ledsCount;
+
+                animation_elements.splice(-del_count);
+                for (let i = 0; i < del_count; i++) {
+                    animation_scroll_container.lastElementChild.remove();
+                }
+            }
+
+            update_global_anim_control();
+        };
+
+        // --------------------- fetch data
+
+        window.loadEnd = () => {
+            document.getElementById("loading-process").style.display = 'none';
+            developer_info.style.zIndex = 'auto';
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            let fetchCounter = 14;
+            const fetchEnd = () => {
+                fetchCounter = fetchCounter - 1;
+                if (fetchCounter <= 0) {
+                    window.loadEnd();                    
+                }
+            };
+
+            fetchCallbackBinary("get_enabled", data => {
+                const bytes = new Uint8Array(data);
+                enable_switch.checked = bytes[0];
+                fetchEnd();
+            });
+
+            fetchCallbackBinary("get_separate_enabled", data => {
+                const bytes = new Uint8Array(data);
+                enable_separate.checked = bytes[0];
+                fetchEnd();
+            });
+
+            fetchCallbackBinary("get_animation_enabled", data => {
+                const bytes = new Uint8Array(data);
+                enable_animation.checked = bytes[0];
+                fetchEnd();
+            });
+
+            fetchCallbackBinary("get_light", data => {
+                const bytes = new Uint8Array(data);
+                light_slider._setValue(bytes[0]);
+                fetchEnd();
+            });
+
+            fetchCallbackBinary("get_primary_color", data => {
+                const bytes = new Uint8Array(data);
+                primary_color.value = rgbToHex(bytes[0], bytes[1], bytes[2]);
+                fetchEnd();
+            });
+
+            fetchCallbackBinary("get_fan", data => {
+                const bytes = new Uint8Array(data);
+                setFanSwitchPosition(bytes[0]);
+                fetchEnd();
+            });
+
+            fetchCallback("get_en_fan", data => {
+                en_fan_slider._setValue(parseInt(data));
+                fetchEnd();
+            });
+
+            fetchCallback("get_dis_fan", data => {
+                dis_fan_slider._setValue(parseInt(data));
+                fetchEnd();
+            });
+
+            fetchCallbackBinary("get_led_count", data => {
+                const bytes = new Uint8Array(data);
+                leds_slider.max = bytes[1];
+                leds_slider._setValue(bytes[0]);
+                fetchEnd();
+            });
+
+            fetchCallbackBinary("get_separate_all", data => {
+                const bytes = new Uint8Array(data);
+                alloc_separate_elements(bytes);
+                fetchEnd();
+            });
+
+            fetchCallbackBinary("get_animation_all", data => {
+                const bytes = new Uint8Array(data);
+                alloc_animation_elements(bytes);
+                fetchEnd();
+            });
+
+            fetchCallback("get_animation_speed", data => {
+                speed_slider._setValue(parseInt(data));
+                fetchEnd();
+            });
+
+            fetchCallback("get_animation_scale", data => {
+                animscale_slider._setValue(parseInt(data));
+                fetchEnd();
+            });
+
+            fetchCallbackBinary("get_animation_light", data => {
+                const bytes = new Uint8Array(data);
+                animlight_slider._setValue(bytes[0]);
+                fetchEnd();
+            });
+        });
+    </script>
+</body>
+</html>
