@@ -2,7 +2,7 @@
 #include "ledstrip_consts.h"
 
 #define PIN_FAN 3
-#define PIN_LED 4
+#define PIN_LED 8
 
 #define FAN_ENABLED_LEVEL 0
 #define FAN_DISABLED_LEVEL 1
@@ -14,7 +14,7 @@
 #define LED_ORDER ledstrip_GRB
 #define LED_FREQ 10000000
 
-#define WIFI_NAME "fursuit"
+#define WIFI_NAME "RGB Controller"
 #define WIFI_PASSWORD "00000000"
 
 #define BOOT_BUTTON_GPIO 9
