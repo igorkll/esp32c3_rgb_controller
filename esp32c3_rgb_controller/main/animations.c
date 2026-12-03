@@ -2621,6 +2621,1069 @@ static void animation_99(size_t i, float pos, double t) {
 }
 
 // --------------------------------------------------
+// 100. Dual Holiday Shift
+// --------------------------------------------------
+
+static void animation_100(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(5.0f / unit) * unit;
+    float offset = unit * 0.35f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA = (bulb % 2) ? 85.0f : 0.0f;
+    float hueB = (bulb % 2) ? 170.0f : 85.0f;
+
+    float phase = mod_positive(t * 0.035 + bulb * 0.17f, 1.0f);
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float brightness = 0.58f +
+        wave(t * 0.045 + bulb * 0.43f) * 0.32f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.0f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 101. Three Color Families
+// --------------------------------------------------
+
+static void animation_101(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(6.0f / unit) * unit;
+    float offset = unit * 1.15f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 3) {
+        case 0: hueA = 0;   hueB = 42;  break;
+        case 1: hueA = 42;  hueB = 170; break;
+        default: hueA = 85; hueB = 210; break;
+    }
+
+    float phase = mod_positive(t * 0.026 + bulb * 0.21f, 1.0f);
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float brightness = 0.48f +
+        wave(t * 0.038 + bulb * 0.57f) * 0.42f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.0f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 102. Jewel Duet
+// --------------------------------------------------
+
+static void animation_102(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(5.5f / unit) * unit;
+    float offset = unit * 0.72f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 4) {
+        case 0: hueA = 0;   hueB = 42;  break;
+        case 1: hueA = 85;  hueB = 128; break;
+        case 2: hueA = 170; hueB = 210; break;
+        default: hueA = 220; hueB = 30; break;
+    }
+
+    float phase = mod_positive(t * 0.045 + bulb * 0.13f, 1.0f);
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float brightness = 0.32f +
+        wave(t * 0.055 + bulb * 0.31f) * 0.59f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 240, 0.008f);
+        return;
+    }
+
+    set_led(i, hue, 250, brightness);
+}
+
+// --------------------------------------------------
+// 103. Triple Jewel Cycle
+// --------------------------------------------------
+
+static void animation_103(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(6.5f / unit) * unit;
+    float offset = unit * 1.35f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float palette[3];
+
+    switch (bulb % 3) {
+        case 0:
+            palette[0] = 0;
+            palette[1] = 42;
+            palette[2] = 85;
+            break;
+
+        case 1:
+            palette[0] = 155;
+            palette[1] = 170;
+            palette[2] = 210;
+            break;
+
+        default:
+            palette[0] = 220;
+            palette[1] = 245;
+            palette[2] = 30;
+            break;
+    }
+
+    int color = (int)floorf(
+        mod_positive(t * 0.027 + bulb * 0.09f, 3.0f)
+    );
+
+    float brightness = 0.55f +
+        wave(t * 0.04 + bulb * 0.37f) * 0.35f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, palette[color], 255, 0.0f);
+        return;
+    }
+
+    set_led(i, palette[color], 255, brightness);
+}
+
+// --------------------------------------------------
+// 104. Ruby Sapphire Breathing
+// --------------------------------------------------
+
+static void animation_104(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(4.8f / unit) * unit;
+    float offset = unit * 0.55f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA = (bulb % 2) ? 170.0f : 0.0f;
+    float hueB = (bulb % 2) ? 210.0f : 42.0f;
+
+    float phase = mod_positive(t * 0.022 + bulb * 0.28f, 1.0f);
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float breathing = wave(t * 0.045 + bulb * 0.63f);
+    float brightness = 0.10f + powf(breathing, 2.0f) * 0.85f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.006f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 105. Paired Color Switch
+// --------------------------------------------------
+
+static void animation_105(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(7.0f / unit) * unit;
+    float offset = unit * 1.7f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+    int pair = bulb / 2;
+
+    float hueA;
+    float hueB;
+
+    switch (pair % 3) {
+        case 0: hueA = 0;   hueB = 85;  break;
+        case 1: hueA = 170; hueB = 205; break;
+        default: hueA = 38; hueB = 210; break;
+    }
+
+    float phase = mod_positive(
+        t * 0.035 + pair * 0.19f + (bulb % 2) * 0.5f,
+        1.0f
+    );
+
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float brightness = 0.54f +
+        wave(t * 0.04 + bulb * 0.42f) * 0.37f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.0f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 106. Random Jewel Twinkle
+// --------------------------------------------------
+
+static void animation_106(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(5.8f / unit) * unit;
+    float offset = unit * 0.85f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 4) {
+        case 0: hueA = 0;   hueB = 42;  break;
+        case 1: hueA = 85;  hueB = 155; break;
+        case 2: hueA = 170; hueB = 210; break;
+        default: hueA = 220; hueB = 30; break;
+    }
+
+    double q = t * 0.075 + bulb * 0.17;
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)bulb * 73856093u ^
+        (uint32_t)slot * 19349663u
+    );
+
+    float hue = hash01(seed + 1u) < 0.5f ? hueA : hueB;
+    float event = hash01(seed) > 0.48f;
+    float sparkle = powf(sinf(PI * phase), 4.0f);
+
+    float brightness = 0.025f + event * sparkle * 0.91f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.004f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 107. Christmas Color Groups
+// --------------------------------------------------
+
+static void animation_107(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(6.2f / unit) * unit;
+    float offset = unit * 1.25f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 3) {
+        case 0: hueA = 38; hueB = 0;   break;
+        case 1: hueA = 170; hueB = 155; break;
+        default: hueA = 85; hueB = 42; break;
+    }
+
+    float phase = mod_positive(t * 0.019 + bulb * 0.31f, 1.0f);
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float brightness = 0.38f +
+        wave(t * 0.035 + bulb * 0.48f) * 0.52f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 245, 0.012f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 108. Triple Palette Parade
+// --------------------------------------------------
+
+static void animation_108(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(7.5f / unit) * unit;
+    float offset = unit * 0.65f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float palette[3];
+
+    switch (bulb % 4) {
+        case 0:
+            palette[0] = 0;
+            palette[1] = 42;
+            palette[2] = 85;
+            break;
+
+        case 1:
+            palette[0] = 155;
+            palette[1] = 170;
+            palette[2] = 210;
+            break;
+
+        case 2:
+            palette[0] = 220;
+            palette[1] = 245;
+            palette[2] = 30;
+            break;
+
+        default:
+            palette[0] = 85;
+            palette[1] = 128;
+            palette[2] = 170;
+            break;
+    }
+
+    int color = (int)floorf(
+        mod_positive(t * 0.018 + bulb * 0.13f, 3.0f)
+    );
+
+    float brightness = 0.44f +
+        wave(t * 0.047 + bulb * 0.51f) * 0.48f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, palette[color], 255, 0.0f);
+        return;
+    }
+
+    set_led(i, palette[color], 255, brightness);
+}
+
+// --------------------------------------------------
+// 109. Slow Two Tone
+// --------------------------------------------------
+
+static void animation_109(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(5.2f / unit) * unit;
+    float offset = unit * 1.45f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 3) {
+        case 0: hueA = 0;   hueB = 85;  break;
+        case 1: hueA = 170; hueB = 210; break;
+        default: hueA = 38; hueB = 155; break;
+    }
+
+    float phase = mod_positive(t * 0.012 + bulb * 0.23f, 1.0f);
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float brightness = 0.18f +
+        wave(t * 0.026 + bulb * 0.41f) * 0.75f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.0f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 110. Two Tone Moving Pulse
+// --------------------------------------------------
+
+static void animation_110(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(6.8f / unit) * unit;
+    float offset = unit * 0.4f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 4) {
+        case 0: hueA = 0;   hueB = 42;  break;
+        case 1: hueA = 85;  hueB = 128; break;
+        case 2: hueA = 170; hueB = 210; break;
+        default: hueA = 220; hueB = 245; break;
+    }
+
+    float phase = wave(t * 0.05 - bulb * 0.22f);
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float brightness = 0.12f +
+        powf(phase, 1.6f) * 0.84f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.008f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 111. Three Jewel Spark
+// --------------------------------------------------
+
+static void animation_111(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(5.6f / unit) * unit;
+    float offset = unit * 1.8f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float palette[3];
+
+    switch (bulb % 4) {
+        case 0:
+            palette[0] = 0;
+            palette[1] = 42;
+            palette[2] = 85;
+            break;
+
+        case 1:
+            palette[0] = 170;
+            palette[1] = 155;
+            palette[2] = 210;
+            break;
+
+        case 2:
+            palette[0] = 220;
+            palette[1] = 245;
+            palette[2] = 30;
+            break;
+
+        default:
+            palette[0] = 85;
+            palette[1] = 128;
+            palette[2] = 0;
+            break;
+    }
+
+    double q = t * 0.035 + bulb * 0.19;
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)bulb * 92821u ^
+        (uint32_t)slot * 68917u
+    );
+
+    int color = (int)(seed % 3u);
+    float sparkle = powf(sinf(PI * phase), 2.0f);
+
+    float brightness = 0.30f + sparkle * 0.62f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, palette[color], 255, 0.005f);
+        return;
+    }
+
+    set_led(i, palette[color], 255, brightness);
+}
+
+// --------------------------------------------------
+// 112. Double Color Flash
+// --------------------------------------------------
+
+static void animation_112(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(7.2f / unit) * unit;
+    float offset = unit * 0.95f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 3) {
+        case 0: hueA = 0;   hueB = 42;  break;
+        case 1: hueA = 155; hueB = 170; break;
+        default: hueA = 85; hueB = 128; break;
+    }
+
+    float phase = mod_positive(
+        t * 0.075 + bulb * 0.13f,
+        1.0f
+    );
+
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float brightness = 0.035f;
+
+    if (phase < 0.13f ||
+        (phase > 0.25f && phase < 0.38f)) {
+        brightness = 0.96f;
+    }
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.0f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 113. Colored Afterglow
+// --------------------------------------------------
+
+static void animation_113(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(4.9f / unit) * unit;
+    float offset = unit * 1.1f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 3) {
+        case 0: hueA = 0;   hueB = 85;  break;
+        case 1: hueA = 170; hueB = 210; break;
+        default: hueA = 38; hueB = 42; break;
+    }
+
+    float phase = mod_positive(t * 0.032 + bulb * 0.27f, 1.0f);
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float brightness = 0.10f +
+        wave(t * 0.05 + bulb * 0.59f) * 0.82f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.025f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 114. Complementary Pairs
+// --------------------------------------------------
+
+static void animation_114(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(6.4f / unit) * unit;
+    float offset = unit * 1.55f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+    int pair = bulb / 2;
+
+    float hueA;
+    float hueB;
+
+    switch (pair % 3) {
+        case 0: hueA = 0;   hueB = 85;  break;
+        case 1: hueA = 170; hueB = 210; break;
+        default: hueA = 42; hueB = 155; break;
+    }
+
+    float phase = mod_positive(
+        t * 0.028 + pair * 0.21f + (bulb % 2) * 0.5f,
+        1.0f
+    );
+
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float brightness = 0.46f +
+        wave(t * 0.04 + bulb * 0.33f) * 0.45f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.0f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 115. Christmas Triad
+// --------------------------------------------------
+
+static void animation_115(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(7.8f / unit) * unit;
+    float offset = unit * 0.25f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float palette[3];
+
+    switch (bulb % 3) {
+        case 0:
+            palette[0] = 0;
+            palette[1] = 42;
+            palette[2] = 85;
+            break;
+
+        case 1:
+            palette[0] = 170;
+            palette[1] = 210;
+            palette[2] = 155;
+            break;
+
+        default:
+            palette[0] = 220;
+            palette[1] = 245;
+            palette[2] = 30;
+            break;
+    }
+
+    float phase = mod_positive(t * 0.023 + bulb * 0.16f, 3.0f);
+    int color = (int)floorf(phase);
+
+    float brightness = 0.38f +
+        wave(t * 0.035 + bulb * 0.5f) * 0.55f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, palette[color], 255, 0.0f);
+        return;
+    }
+
+    set_led(i, palette[color], 255, brightness);
+}
+
+// --------------------------------------------------
+// 116. Random Color Flicker
+// --------------------------------------------------
+
+static void animation_116(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(5.4f / unit) * unit;
+    float offset = unit * 1.65f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 4) {
+        case 0: hueA = 0;   hueB = 42;  break;
+        case 1: hueA = 85;  hueB = 128; break;
+        case 2: hueA = 170; hueB = 210; break;
+        default: hueA = 220; hueB = 245; break;
+    }
+
+    double q = t * 0.11 + bulb * 0.29;
+    uint64_t slot = (uint64_t)floor(q);
+
+    uint32_t seed = hash32(
+        (uint32_t)bulb * 1234567u ^
+        (uint32_t)slot * 7654321u
+    );
+
+    float hue = hash01(seed) > 0.5f ? hueA : hueB;
+
+    float flicker = hash01(seed + 1u);
+    float brightness = 0.20f + flicker * 0.72f;
+
+    brightness *= 0.88f +
+        wave(t * 0.06 + bulb * 0.7f) * 0.12f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.006f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 117. Slow Color Alternation
+// --------------------------------------------------
+
+static void animation_117(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(6.6f / unit) * unit;
+    float offset = unit * 0.6f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 4) {
+        case 0: hueA = 0;   hueB = 85;  break;
+        case 1: hueA = 42;  hueB = 170; break;
+        case 2: hueA = 155; hueB = 210; break;
+        default: hueA = 220; hueB = 30; break;
+    }
+
+    float phase = mod_positive(t * 0.014 + bulb * 0.2f, 1.0f);
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float distance = fminf(phase, fabsf(phase - 0.5f));
+    float fade = 0.32f + fminf(distance * 5.0f, 1.0f) * 0.68f;
+
+    float brightness = fade *
+        (0.72f + wave(t * 0.025 + bulb * 0.31f) * 0.22f);
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.0f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 118. Three Color Stagger
+// --------------------------------------------------
+
+static void animation_118(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(5.9f / unit) * unit;
+    float offset = unit * 1.3f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float palette[3];
+
+    switch (bulb % 3) {
+        case 0:
+            palette[0] = 0;
+            palette[1] = 85;
+            palette[2] = 42;
+            break;
+
+        case 1:
+            palette[0] = 170;
+            palette[1] = 210;
+            palette[2] = 155;
+            break;
+
+        default:
+            palette[0] = 220;
+            palette[1] = 245;
+            palette[2] = 30;
+            break;
+    }
+
+    int color = (int)floorf(
+        mod_positive(t * 0.02 + bulb * 0.27f, 3.0f)
+    );
+
+    float brightness = 0.30f +
+        powf(wave(t * 0.045 + bulb * 0.35f), 2.0f) * 0.65f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, palette[color], 255, 0.008f);
+        return;
+    }
+
+    set_led(i, palette[color], 255, brightness);
+}
+
+// --------------------------------------------------
+// 119. Color Family Pulse
+// --------------------------------------------------
+
+static void animation_119(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(7.4f / unit) * unit;
+    float offset = unit * 0.45f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 3) {
+        case 0: hueA = 0;   hueB = 42;  break;
+        case 1: hueA = 85;  hueB = 155; break;
+        default: hueA = 170; hueB = 210; break;
+    }
+
+    float phase = wave(t * 0.035 + bulb * 0.17f);
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float brightness = 0.15f +
+        powf(phase, 1.8f) * 0.8f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.015f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 120. Independent Jewel Pulse
+// --------------------------------------------------
+
+static void animation_120(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(5.1f / unit) * unit;
+    float offset = unit * 1.9f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 4) {
+        case 0: hueA = 0;   hueB = 85;  break;
+        case 1: hueA = 42;  hueB = 155; break;
+        case 2: hueA = 170; hueB = 210; break;
+        default: hueA = 220; hueB = 30; break;
+    }
+
+    float phase = mod_positive(t * 0.032 + bulb * 0.37f, 1.0f);
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    float brightness = 0.08f +
+        wave(t * 0.065 + bulb * 0.91f) * 0.82f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.004f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 121. Festive Three Tone
+// --------------------------------------------------
+
+static void animation_121(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(6.9f / unit) * unit;
+    float offset = unit * 0.78f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 3) {
+        case 0: hueA = 0;   hueB = 42;  break;
+        case 1: hueA = 85;  hueB = 128; break;
+        default: hueA = 170; hueB = 210; break;
+    }
+
+    float phase = mod_positive(
+        t * 0.028 + bulb * 0.12f,
+        1.0f
+    );
+
+    float hue = phase < 0.34f
+        ? hueA
+        : (phase < 0.67f ? hueB : (bulb % 2 ? hueA : hueB));
+
+    float brightness = 0.44f +
+        wave(t * 0.04 + bulb * 0.39f) * 0.46f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.0f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 122. Three Family Flicker
+// --------------------------------------------------
+
+static void animation_122(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(5.7f / unit) * unit;
+    float offset = unit * 1.05f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float palette[3];
+
+    switch (bulb % 4) {
+        case 0:
+            palette[0] = 0;
+            palette[1] = 42;
+            palette[2] = 85;
+            break;
+
+        case 1:
+            palette[0] = 170;
+            palette[1] = 210;
+            palette[2] = 155;
+            break;
+
+        case 2:
+            palette[0] = 220;
+            palette[1] = 245;
+            palette[2] = 30;
+            break;
+
+        default:
+            palette[0] = 85;
+            palette[1] = 128;
+            palette[2] = 170;
+            break;
+    }
+
+    double q = t * 0.09 + bulb * 0.23;
+    uint64_t slot = (uint64_t)floor(q);
+
+    uint32_t seed = hash32(
+        (uint32_t)bulb * 73856093u ^
+        (uint32_t)slot * 19349663u
+    );
+
+    int color = (int)(seed % 3u);
+
+    float brightness = 0.18f +
+        hash01(seed + 1u) * 0.65f;
+
+    brightness *= 0.65f +
+        wave(t * 0.04 + bulb) * 0.35f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, palette[color], 255, 0.006f);
+        return;
+    }
+
+    set_led(i, palette[color], 255, brightness);
+}
+
+// --------------------------------------------------
+// 123. Candy Jewel Pairs
+// --------------------------------------------------
+
+static void animation_123(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(7.6f / unit) * unit;
+    float offset = unit * 1.75f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float hueA;
+    float hueB;
+
+    switch (bulb % 3) {
+        case 0: hueA = 0;   hueB = 42;  break;
+        case 1: hueA = 85;  hueB = 128; break;
+        default: hueA = 170; hueB = 210; break;
+    }
+
+    double q = t * 0.055 + bulb * 0.18;
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)bulb * 92821u ^
+        (uint32_t)slot * 68917u
+    );
+
+    float hue = hash01(seed) > 0.5f ? hueA : hueB;
+
+    float brightness = 0.36f +
+        powf(sinf(PI * phase), 2.0f) * 0.57f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, hue, 255, 0.012f);
+        return;
+    }
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 124. Grand Holiday Mix
+// --------------------------------------------------
+
+static void animation_124(size_t i, float pos, double t) {
+    float unit = get_scale();
+    float period = ceilf(6.3f / unit) * unit;
+    float offset = unit * 1.4f;
+
+    float local = mod_positive(pos + offset, period);
+    int bulb = (int)floorf((pos + offset) / period);
+
+    float palette[3];
+
+    switch (bulb % 4) {
+        case 0:
+            palette[0] = 0;
+            palette[1] = 42;
+            palette[2] = 85;
+            break;
+
+        case 1:
+            palette[0] = 170;
+            palette[1] = 210;
+            palette[2] = 155;
+            break;
+
+        case 2:
+            palette[0] = 220;
+            palette[1] = 245;
+            palette[2] = 30;
+            break;
+
+        default:
+            palette[0] = 85;
+            palette[1] = 128;
+            palette[2] = 170;
+            break;
+    }
+
+    float phase = mod_positive(
+        t * 0.031 + bulb * 0.22f,
+        3.0f
+    );
+
+    int color = (int)floorf(phase);
+
+    float pulse = wave(t * 0.047 + bulb * 0.61f);
+    float brightness = 0.12f + pulse * 0.84f;
+
+    if (fabsf(local - period * 0.5f) > unit * 0.49f + 0.001f) {
+        set_led(i, palette[color], 255, 0.01f);
+        return;
+    }
+
+    set_led(i, palette[color], 255, brightness);
+}
+
+// --------------------------------------------------
 // Animation dispatcher
 // --------------------------------------------------
 
@@ -2734,6 +3797,32 @@ static void animation_led(
         case 97: animation_97(index, pos, t); break;
         case 98: animation_98(index, pos, t); break;
         case 99: animation_99(index, pos, t); break;
+
+        case 100: animation_100(index, pos, t); break;
+        case 101: animation_101(index, pos, t); break;
+        case 102: animation_102(index, pos, t); break;
+        case 103: animation_103(index, pos, t); break;
+        case 104: animation_104(index, pos, t); break;
+        case 105: animation_105(index, pos, t); break;
+        case 106: animation_106(index, pos, t); break;
+        case 107: animation_107(index, pos, t); break;
+        case 108: animation_108(index, pos, t); break;
+        case 109: animation_109(index, pos, t); break;
+        case 110: animation_110(index, pos, t); break;
+        case 111: animation_111(index, pos, t); break;
+        case 112: animation_112(index, pos, t); break;
+        case 113: animation_113(index, pos, t); break;
+        case 114: animation_114(index, pos, t); break;
+        case 115: animation_115(index, pos, t); break;
+        case 116: animation_116(index, pos, t); break;
+        case 117: animation_117(index, pos, t); break;
+        case 118: animation_118(index, pos, t); break;
+        case 119: animation_119(index, pos, t); break;
+        case 120: animation_120(index, pos, t); break;
+        case 121: animation_121(index, pos, t); break;
+        case 122: animation_122(index, pos, t); break;
+        case 123: animation_123(index, pos, t); break;
+        case 124: animation_124(index, pos, t); break;
     }
 }
 
