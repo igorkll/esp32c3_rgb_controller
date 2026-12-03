@@ -475,13 +475,14 @@ static void sound_init() {
 }
 
 static void sound_disable() {
+    tsgl_sound_force_enable_output = false;
     if (current_music_loaded) {
         tsgl_sound_free(&current_music);
         current_music_loaded = false;
     }
 }
 
-static float music_list_volume_mul[] = {2, 1};
+static float music_list_volume_mul[] = {2, 1, 3, 6};
 
 static void sound_updateParameters() {
     tsgl_sound_setVolume(&current_music, VOLUME * music_list_volume_mul[currentConfig.music_index] * ((currentConfig.music_volume / 255.0) * 2.0));
@@ -489,6 +490,7 @@ static void sound_updateParameters() {
 
 static void sound_enable() {
     sound_disable();
+    tsgl_sound_force_enable_output = true;
 
     char path[MAX_PATH_LEN];
     tsgl_funcs_slnprintf(path, MAX_PATH_LEN, "/storage/music/%i.pcm", currentConfig.music_index);
