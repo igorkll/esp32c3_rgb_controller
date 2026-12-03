@@ -22,7 +22,11 @@ static const config_t defaultConfig = {
     .animation_light = 255,
     .animation_scale = 1000,
 
-    .primary_color = {0, 0, 0}
+    .primary_color = {0, 0, 0},
+    .
+
+    .music_enabled = true,
+    .music_index = 0
 };
 
 static SemaphoreHandle_t update_ledstrip_mutex = NULL;
