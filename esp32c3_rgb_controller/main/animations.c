@@ -3772,19 +3772,30 @@ static void animation_color_pair(
     // Scale affects spacing between physical bulbs.
     float unit = get_scale();
 
-    // Different effects have different bulb spacing.
-    // Default scale = 1000:
-    // 5, 6, 7 or 8 LEDs between bulb centers.
+    // Default spacing at scale = 1000:
+    // 5, 6, 7 or 8 LEDs.
     float desired_spacing = 5.0f + (float)(mode % 4u);
 
-    unsigned spacing = (unsigned)lroundf(
-        desired_spacing / unit
-    );
+    float spacing_value;
+
+    if (unit <= 1.0f) {
+        // Scale 200-1000:
+        // Increase distance between bulbs.
+        spacing_value = desired_spacing / unit;
+    } else {
+        // Scale 1000-4000:
+        // Gradually reduce distance until every LED is used.
+        spacing_value = 1.0f +
+            (desired_spacing - 1.0f) *
+            (4.0f - unit) / 3.0f;
+    }
+
+    unsigned spacing = (unsigned)lroundf(spacing_value);
 
     if (spacing < 1)
         spacing = 1;
 
-    // Every effect has its own fixed starting position.
+    // Different fixed starting position for each effect.
     unsigned offset = (
         mode * 3u + mode / 4u
     ) % spacing;
@@ -3795,19 +3806,18 @@ static void animation_color_pair(
         return;
     }
 
-    unsigned distance = (unsigned)physical - offset;
+    size_t distance = physical - offset;
 
-    // Only one physical LED represents one bulb.
-    // All LEDs between bulbs remain completely dark.
+    // Only selected LEDs act as bulbs.
     if (distance % spacing != 0) {
         set_led(i, 0, 0, 0.0f);
         return;
     }
 
-    // Number of the actual bulb.
-    unsigned bulb = distance / spacing;
+    // Physical bulb number.
+    size_t bulb = distance / spacing;
 
-    // Even and odd bulbs have separate palettes.
+    // Even and odd bulbs have separate color pairs.
     unsigned color_offset = (bulb & 1u) ? 2u : 0u;
 
     float hueA = hues[
@@ -3822,24 +3832,19 @@ static void animation_color_pair(
     float frequency = 0.012f +
         (float)(mode % 7u) * 0.002f;
 
-    // Independent animation phase for each bulb.
+    // All bulbs animate synchronously.
     float phase = mod_positive(
         t * frequency,
         1.0f
     );
 
-    // Switch color exactly at minimum brightness.
-    // No intermediate colors.
+    // Change color only when brightness is minimal.
     float hue = phase < 0.5f ? hueA : hueB;
 
-    // Fade down to almost zero at phase 0.5 and 1.0.
-    // Brightness peaks at phase 0.25 and 0.75.
+    // Fade almost completely out before changing color.
     float fade = fabsf(sinf(PI2 * phase));
-
-    // Smooth fade curve.
     fade = powf(fade, 1.6f);
 
-    // Keep a tiny residual glow.
     float brightness = 0.015f + fade * 0.985f;
 
     set_led(i, hue, 255, brightness);
