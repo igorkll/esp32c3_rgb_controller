@@ -14,9 +14,9 @@ bool filesystem_init() {
 
     esp_vfs_spiffs_conf_t fs_config2 = {
         .base_path = "/data",
-        .partition_label = "data",
+        .partition_label = "configfs",
         .max_files = 2,
-        .format_if_mount_failed = false
+        .format_if_mount_failed = true
     };
 
     bool ok1 = esp_vfs_spiffs_register(&fs_config) == ESP_OK;
