@@ -29,6 +29,9 @@ static const config_t defaultConfig = {
     .primary_color = {0, 60, 0}
 };
 
+static SemaphoreHandle_t update_ledstrip_mutex = NULL;
+static SemaphoreHandle_t update_fan_mutex = NULL;
+
 static void wait(float milliseconds) {
     uint32_t ticks = milliseconds / portTICK_PERIOD_MS;
     if (ticks < 1) ticks = 1;
@@ -54,6 +57,7 @@ static void service_buttons_check() {
     if (boot_button_is_pressed()) {
         ESP_LOGE(TAG, "reset settings...");
 
+        if (update_ledstrip_mutex) xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
         ledstrip_setLight(16);
         for (size_t i = 0; i < 3; i++) {
             ledstrip_clear(255, 0, 0);
@@ -67,6 +71,7 @@ static void service_buttons_check() {
 
         ledstrip_clear(0, 0, 0);
         ledstrip_flush();
+        if (update_ledstrip_mutex) xSemaphoreGive(update_ledstrip_mutex);
 
         remove(config_path);
         esp_restart();
@@ -164,11 +169,16 @@ static TaskHandle_t fan_task_handle = NULL;
 // ---------------------------------- fan control
 
 static void fan_task(void *pvParameters) {
+    xSemaphoreTake(update_fan_mutex, portMAX_DELAY);
+    uint16_t en_fan_time = currentConfig.en_fan_time;
+    uint16_t dis_fan_time = currentConfig.dis_fan_time;
+    xSemaphoreGive(update_fan_mutex);
+
     while (true) {
         fan_setState(true);
-        wait(currentConfig.en_fan_time * 1000);
+        wait(en_fan_time * 1000);
         fan_setState(false);
-        wait(currentConfig.dis_fan_time * 1000);
+        wait(dis_fan_time * 1000);
     }
 }
 
@@ -243,16 +253,20 @@ static void* callback_get_fan(void* user_ctx, char* content, size_t len, size_t*
 
 
 static void callback_set_en_fan_and_save(void* user_ctx, char* content, size_t len) {
+    xSemaphoreTake(update_fan_mutex, portMAX_DELAY);
     currentConfig.en_fan_time = atoi_with_limit(content, len);
     ESP_LOGI(TAG, "set en fan: %i", currentConfig.en_fan_time);
     save_config();
+    xSemaphoreGive(update_fan_mutex);
     update_fan_state();
 }
 
 static void callback_set_dis_fan_and_save(void* user_ctx, char* content, size_t len) {
+    xSemaphoreTake(update_fan_mutex, portMAX_DELAY);
     currentConfig.dis_fan_time = atoi_with_limit(content, len);
     ESP_LOGI(TAG, "set dis fan: %i", currentConfig.dis_fan_time);
     save_config();
+    xSemaphoreGive(update_fan_mutex);
     update_fan_state();
 }
 
@@ -276,11 +290,7 @@ static void* callback_get_dis_fan(void* user_ctx, char* content, size_t len, siz
 
 static int16_t old_led_count = -1;
 
-static SemaphoreHandle_t update_ledstrip_mutex = NULL;
-
 static void update_ledstrip_state() {
-    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
-
     if (currentConfig.led_count != old_led_count) {
         ledstrip_setLedsCount(currentConfig.led_count);
         if (old_led_count < 0) ledstrip_init();
@@ -309,15 +319,15 @@ static void update_ledstrip_state() {
     }
 
     ledstrip_flush();
-
-    xSemaphoreGive(update_ledstrip_mutex);
 }
 
 static void callback_set_enabled(void* user_ctx, char* content, size_t len) {
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.led_state = content[0];
     ESP_LOGI(TAG, "set enabled: %i", currentConfig.led_state);
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
 }
 
 static void* callback_get_enabled(void* user_ctx, char* content, size_t len, size_t* retsize) {
@@ -329,16 +339,20 @@ static void* callback_get_enabled(void* user_ctx, char* content, size_t len, siz
 }
 
 static void callback_set_light(void* user_ctx, char* content, size_t len) {
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.led_light = content[0];
     ESP_LOGI(TAG, "set light: %i", currentConfig.led_light);
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
 }
 
 static void callback_set_light_and_save(void* user_ctx, char* content, size_t len) {
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.led_light = content[0];
     ESP_LOGI(TAG, "set light: %i", currentConfig.led_light);
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
 }
 
 static void* callback_get_light(void* user_ctx, char* content, size_t len, size_t* retsize) {
@@ -350,11 +364,13 @@ static void* callback_get_light(void* user_ctx, char* content, size_t len, size_
 }
 
 static void set_primary_color(void* user_ctx, char* content, size_t len) {
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     for (size_t i = 0; i < 3; i++) {
         currentConfig.primary_color[i] = content[i];
     }
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
 }
 
 static void* callback_get_primary_color(void* user_ctx, char* content, size_t len, size_t* retsize) {
@@ -387,6 +403,7 @@ static void reset_animation_mode_from(size_t fromIdx) {
 }
 
 static void callback_set_led_count_and_save(void* user_ctx, char* content, size_t len) {
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     ledstrip_clear(0, 0, 0);
     ledstrip_flush();
 
@@ -399,6 +416,7 @@ static void callback_set_led_count_and_save(void* user_ctx, char* content, size_
     
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
 }
 
 static void* callback_get_led_count(void* user_ctx, char* content, size_t len, size_t* retsize) {
@@ -411,10 +429,12 @@ static void* callback_get_led_count(void* user_ctx, char* content, size_t len, s
 }
 
 static void callback_set_separate_enabled(void* user_ctx, char* content, size_t len) {
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.separate_colors_enabled = content[0];
     ESP_LOGI(TAG, "set separate enabled: %i", currentConfig.separate_colors_enabled);
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
 }
 
 static void* callback_get_separate_enabled(void* user_ctx, char* content, size_t len, size_t* retsize) {
@@ -426,8 +446,10 @@ static void* callback_get_separate_enabled(void* user_ctx, char* content, size_t
 }
 
 static void animation_callback(TimerHandle_t timer) {
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     animation_tick();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
 }
 
 static TimerHandle_t animationTimer;
@@ -443,22 +465,23 @@ static void update_animation_state() {
         );
     }
 
+    BaseType_t r;
     if (currentConfig.global_animation_enabled) {
-        if (xTimerIsTimerActive(animationTimer) == pdFALSE) {
-            xTimerStart(animationTimer, FREERTOS_BLOCKTIME);
-        }
+        r = xTimerStart(animationTimer, FREERTOS_BLOCKTIME);
+        if (r != pdPASS) ESP_LOGE(TAG, "xTimerStart failed: %i", (int)r);
     } else {
-        if (xTimerIsTimerActive(animationTimer) == pdTRUE) {
-            xTimerStop(animationTimer, FREERTOS_BLOCKTIME);
-        }
+        r = xTimerStop(animationTimer, FREERTOS_BLOCKTIME);
+        if (r != pdPASS) ESP_LOGE(TAG, "xTimerStop failed: %i", (int)r);
     }
 }
 
 static void callback_set_animation_enabled(void* user_ctx, char* content, size_t len) {
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.global_animation_enabled = content[0];
     ESP_LOGI(TAG, "set animation enabled: %i", currentConfig.global_animation_enabled);
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
     update_animation_state();
 }
 
@@ -472,10 +495,12 @@ static void* callback_get_animation_enabled(void* user_ctx, char* content, size_
 
 static void callback_reset_separate_all(void* user_ctx, char* content, size_t len) {
     ESP_LOGI(TAG, "reset separate all");
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.separate_colors_enabled = false;
     reset_separate_colors_from(0);
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
 }
 
 static void callback_set_separate_color(void* user_ctx, char* content, size_t len) {
@@ -488,6 +513,7 @@ static void callback_set_separate_color(void* user_ctx, char* content, size_t le
 
     size_t idx3 = idx * 3;
 
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.other_colors_overwrite[idx] = en;
     currentConfig.other_colors[idx3 + 0] = colR;
     currentConfig.other_colors[idx3 + 1] = colG;
@@ -495,6 +521,7 @@ static void callback_set_separate_color(void* user_ctx, char* content, size_t le
 
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
 }
 
 static void* callback_get_separate_all(void* user_ctx, char* content, size_t len, size_t* retsize) {
@@ -522,10 +549,12 @@ static void* callback_get_separate_all(void* user_ctx, char* content, size_t len
 
 static void callback_reset_animation_all(void* user_ctx, char* content, size_t len) {
     ESP_LOGI(TAG, "reset animation all");
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.global_animation_enabled = false;
     reset_animation_mode_from(0);
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
 }
 
 static void callback_set_animation_mode(void* user_ctx, char* content, size_t len) {
@@ -534,11 +563,13 @@ static void callback_set_animation_mode(void* user_ctx, char* content, size_t le
     uint8_t mode = content[2];
     ESP_LOGI(TAG, "set animation mode (%i, %i): %i", idx, en, mode);
 
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.animation_enabled[idx] = en;
     currentConfig.animation_mode[idx] = mode;
 
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
 }
 
 static void* callback_get_animation_all(void* user_ctx, char* content, size_t len, size_t* retsize) {
@@ -563,12 +594,14 @@ static void callback_set_animation_all_en(void* user_ctx, char* content, size_t 
     bool enable = content[0];
     ESP_LOGI(TAG, "set animation all en: %i", enable);
 
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     for (size_t i = 0; i < currentConfig.led_count; i++) {
         currentConfig.animation_enabled[i] = enable;
     }
 
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
     update_animation_state();
 }
 
@@ -576,12 +609,14 @@ static void callback_set_animation_all_mode(void* user_ctx, char* content, size_
     uint8_t mode = content[0];
     ESP_LOGI(TAG, "set animation all mode: %i", mode);
 
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     for (size_t i = 0; i < currentConfig.led_count; i++) {
         currentConfig.animation_mode[i] = mode;
     }
 
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
     update_animation_state();
 }
 
@@ -591,8 +626,10 @@ static void callback_set_animation_speed(void* user_ctx, char* content, size_t l
     int speed = atoi_with_limit(content, len);
     ESP_LOGI(TAG, "set animation speed: %i", speed);
     
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.animation_speed = speed;
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
     update_animation_state();
 }
 
@@ -600,9 +637,11 @@ static void callback_set_animation_speed_and_save(void* user_ctx, char* content,
     int speed = atoi_with_limit(content, len);
     ESP_LOGI(TAG, "set animation speed and save: %i", speed);
     
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.animation_speed = speed;
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
     update_animation_state();
 }
 
@@ -623,8 +662,10 @@ static void callback_set_animation_scale(void* user_ctx, char* content, size_t l
     int scale = atoi_with_limit(content, len);
     ESP_LOGI(TAG, "set animation scale: %i", scale);
     
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.animation_scale = scale;
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
     update_animation_state();
 }
 
@@ -632,9 +673,11 @@ static void callback_set_animation_scale_and_save(void* user_ctx, char* content,
     int scale = atoi_with_limit(content, len);
     ESP_LOGI(TAG, "set animation scale and save: %i", scale);
     
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.animation_scale = scale;
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
     update_animation_state();
 }
 
@@ -654,8 +697,10 @@ static void callback_set_animation_light(void* user_ctx, char* content, size_t l
     uint8_t light = content[0];
     ESP_LOGI(TAG, "set animation light: %i", (int)light);
     
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.animation_light = light;
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
     update_animation_state();
 }
 
@@ -663,9 +708,11 @@ static void callback_set_animation_light_and_save(void* user_ctx, char* content,
     uint8_t light = content[0];
     ESP_LOGI(TAG, "set animation light and save: %i", (int)light);
     
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
     currentConfig.animation_light = light;
     save_config();
     update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
     update_animation_state();
 }
 
@@ -678,6 +725,39 @@ static void* callback_get_animation_light(void* user_ctx, char* content, size_t 
     *retsize = 1;
     return ret;
 }
+
+
+
+
+
+
+
+
+
+
+
+static void callback_set_animation_reverse(void* user_ctx, char* content, size_t len) {
+    bool reverse = content[0];
+    ESP_LOGI(TAG, "set animation reverse: %i", (int)reverse);
+    
+    xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
+    currentConfig.animation_reverse = reverse;
+    save_config();
+    update_ledstrip_state();
+    xSemaphoreGive(update_ledstrip_mutex);
+    update_animation_state();
+}
+
+static void* callback_get_animation_reverse(void* user_ctx, char* content, size_t len, size_t* retsize) {
+    bool reverse = currentConfig.animation_reverse;
+    ESP_LOGI(TAG, "get animation reverse: %i", (int)reverse);
+
+    char* ret = malloc(1);
+    ret[0] = reverse;
+    *retsize = 1;
+    return ret;
+}
+
 
 // ---------------------------------- wifi control
 
@@ -765,7 +845,13 @@ void app_main() {
 
     update_ledstrip_mutex = xSemaphoreCreateMutex();
     if (update_ledstrip_mutex == NULL) {
-        ESP_LOGE(TAG, "Failed to create ledstrip mutex");
+        ESP_LOGE(TAG, "Failed to create update_ledstrip_mutex");
+        deadlock();
+    }
+
+    update_fan_mutex = xSemaphoreCreateMutex();
+    if (update_fan_mutex == NULL) {
+        ESP_LOGE(TAG, "Failed to create update_fan_mutex");
         deadlock();
     }
 
@@ -839,6 +925,9 @@ void app_main() {
     wifi_attachCallback_post("/set_animation_light", callback_set_animation_light, NULL);
     wifi_attachCallback_post("/set_animation_light_and_save", callback_set_animation_light_and_save, NULL);
     wifi_attachCallback_get_binary("/get_animation_light", callback_get_animation_light, NULL);
+
+    wifi_attachCallback_post("/set_animation_reverse", callback_set_animation_reverse, NULL);
+    wifi_attachCallback_get_binary("/get_animation_reverse", callback_get_animation_reverse, NULL);
 
     while (true) {
         service_buttons_check();

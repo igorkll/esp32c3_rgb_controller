@@ -291,8 +291,6 @@
             display: flex;
             justify-content: center;
             align-items: center;
-
-            text-shadow: 0px 0px 2px #000000;
         }
 
         .dynsize-title {
@@ -443,7 +441,7 @@
             -webkit-tap-highlight-color: transparent;
 
             cursor: pointer;
-            width: 120px;
+            width: 140px;
             height: 25px;
 
             text-align: center;
@@ -452,7 +450,11 @@
             border-radius: 8px;
             background-color: #444444;
 
-            font-size: 15px;
+            font-size: 12px;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
 
         .round-select-big {
@@ -460,11 +462,7 @@
             height: 50px;
             border-radius: 999px;
 
-            display: flex;
-            justify-content: center;
-            align-items: center;
-
-            font-size: 20px;
+            font-size: 16px;
         }
 
         .switch {
@@ -812,6 +810,18 @@
                 <div class="slider-text" id="animlight_text"></div>
             </div>
             <button id="animlight_reset" class="button restart-icon"></button>
+        </div>
+
+        <div class="container">
+            <div class="hcontainer">
+                <div class="constsize-title">Reverse</div>
+            </div>
+
+            <div class="filler">
+                <div class="filler-line"></div>
+            </div>
+
+            <input type="checkbox" id="animreverse" class="enable-switch">
         </div>
     </div>
 
@@ -1560,14 +1570,35 @@
         const animation_scroll_container = document.getElementById("animation_scroll_container");
 
         let animation_elements = [];
-
+        
         const animation_list = [
-            "Hue",
-            "A",
-            "SD",
-            "EE",
-            "GG"
+            "Rainbow",
+            "Rainbow Wave",
+            "Breathing",
+            "Color Wipe",
+            "Comet",
+            "Scanner",
+            "Twinkle Stars",
+            "Christmas Lights",
+            "Snowfall",
+            "Fire",
+            "Ocean",
+            "Aurora",
+            "Meteor Rain",
+            "Color Waves",
+            "Theater Chase",
+            "Police Lights",
+            "Strobe",
+            "Pulse",
+            "Sparkle",
+            "Sunset",
+            "Dual Color Chase",
+            "Candy Cane",
+            "Lightning",
+            "Lava",
+            "Confetti"
         ];
+
 
         const en_animation_global_switch = () => {
             if (!enable_animation.checked) {
@@ -1588,6 +1619,11 @@
 
         const anim_global_control = document.getElementById("anim-global-control");
         const all_animation_leds_en = document.getElementById("all-animation-leds-en");
+        const animreverse = document.getElementById("animreverse");
+
+        animreverse.addEventListener("change", e => {
+            send("set_animation_reverse", new Uint8Array([animreverse.checked ? 1 : 0]));
+        });
 
         const add_options = (selectedMode) => {
             animation_list.forEach(name => {
@@ -1768,7 +1804,7 @@
         };
 
         document.addEventListener('DOMContentLoaded', () => {
-            let fetchCounter = 14;
+            let fetchCounter = 15;
             const fetchEnd = () => {
                 fetchCounter = fetchCounter - 1;
                 if (fetchCounter <= 0) {
@@ -1854,6 +1890,12 @@
             fetchCallbackBinary("get_animation_light", data => {
                 const bytes = new Uint8Array(data);
                 animlight_slider._setValue(bytes[0]);
+                fetchEnd();
+            });
+
+            fetchCallbackBinary("get_animation_reverse", data => {
+                const bytes = new Uint8Array(data);
+                animreverse.checked = bytes[0];
                 fetchEnd();
             });
         });

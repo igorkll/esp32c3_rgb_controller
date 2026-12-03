@@ -57,6 +57,7 @@ typedef struct {
     uint16_t animation_speed;
     uint8_t animation_light;
     uint16_t animation_scale;
+    bool animation_reverse;
 } config_t;
 
 extern config_t currentConfig;
