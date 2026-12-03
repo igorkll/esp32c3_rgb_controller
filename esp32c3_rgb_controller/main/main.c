@@ -10,7 +10,7 @@ static const char* TAG = "esp32c3_rgb_controller";
 config_t currentConfig;
 static nvs_handle_t nvs;
 
-static const char* config_path = "/storage/config";
+static const char* config_path = "/data/config";
 
 static config_t defaultConfig = {
     .led_count = DEFAULT_LED_COUNT,
@@ -28,7 +28,7 @@ static config_t defaultConfig = {
     .music_index = 0,
     .music_volume = 127,
 
-    .global_animation_enabled = true
+    .global_animation_enabled = DEFAULT_GLOBAL_ANIMATION_ENABLED
 };
 
 static SemaphoreHandle_t update_ledstrip_mutex = NULL;
@@ -62,6 +62,9 @@ static void service_buttons_check() {
     if (boot_button_is_pressed()) {
         ESP_LOGE(TAG, "reset settings...");
 
+        remove(config_path);
+        esp_restart();
+
         if (update_ledstrip_mutex) xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
         ledstrip_setLight(16);
         for (size_t i = 0; i < 3; i++) {
@@ -78,8 +81,6 @@ static void service_buttons_check() {
         ledstrip_flush();
         if (update_ledstrip_mutex) xSemaphoreGive(update_ledstrip_mutex);
 
-        remove(config_path);
-        esp_restart();
         while (true) wait(1000);
     }
 }
@@ -138,8 +139,8 @@ static void load_config() {
         memset(&currentConfig, 0, sizeof(config_t));
 
         for (size_t i = 0; i < DEFAULT_LED_COUNT; i++) {
-            defaultConfig.animation_mode[i] = 7;
-            defaultConfig.animation_enabled[i] = true;
+            defaultConfig.animation_enabled[i] = DEFAULT_ANIMATION_ENABLED;
+            defaultConfig.animation_mode[i] = DEFAULT_ANIMATION_MODE;
         }
 
         memcpy(&currentConfig, &defaultConfig, sizeof(config_t));
@@ -317,8 +318,8 @@ static void reset_separate_colors_from(size_t fromIdx) {
 
 static void reset_animation_mode_from(size_t fromIdx) {
     for (size_t i = fromIdx; i < MAX_LED_COUNT; i++) {
-        currentConfig.animation_enabled[i] = false;
-        currentConfig.animation_mode[i] = 0;
+        currentConfig.animation_enabled[i] = DEFAULT_ANIMATION_ENABLED;
+        currentConfig.animation_mode[i] = DEFAULT_ANIMATION_MODE;
     }
 }
 
@@ -584,7 +585,7 @@ static void* callback_get_music_volume(void* user_ctx, char* content, size_t len
 static void callback_reset_animation_all(void* user_ctx, char* content, size_t len) {
     ESP_LOGI(TAG, "reset animation all");
     xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
-    currentConfig.global_animation_enabled = false;
+    currentConfig.global_animation_enabled = DEFAULT_GLOBAL_ANIMATION_ENABLED;
     reset_animation_mode_from(0);
     save_config();
     update_ledstrip_state();

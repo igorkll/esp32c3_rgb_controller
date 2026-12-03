@@ -1000,7 +1000,9 @@
     </div>
 
     <script>
-        const max_leds_count = 32;
+        const DEFAULT_GLOBAL_ANIMATION_ENABLED = true;
+        const DEFAULT_ANIMATION_ENABLED = true;
+        const DEFAULT_ANIMATION_MODE = 7;
 
         function map(value, inMin, inMax, outMin, outMax) {
             return outMin + (value - inMin) * (outMax - outMin) / (inMax - inMin);
@@ -1283,8 +1285,7 @@
         let realloc_elements_count;
 
         const leds_slider = document.getElementById("leds_slider");
-        leds_slider.max = max_leds_count;
-        bindSlider(leds_slider, 'leds_reset', 'leds_text', 16, sliderFormatByte, "set_led_count", true, ledsCount => realloc_elements_count(ledsCount));
+        bindSlider(leds_slider, 'leds_reset', 'leds_text', 64, sliderFormatByte, "set_led_count", true, ledsCount => realloc_elements_count(ledsCount));
 
         // --------------------- sub menu open
 
@@ -1668,8 +1669,8 @@
             animation_scroll_container.appendChild(separate_element);
 
             animation_elements.push([separate_element, () => {
-                enabled = false;
-                mode = 0;
+                enabled = DEFAULT_ANIMATION_ENABLED;
+                mode = DEFAULT_ANIMATION_MODE;
 
                 enabled_checkbox.checked = enabled;
                 selectedMode.selectedIndex = mode;
@@ -1689,7 +1690,7 @@
             animation_elements.forEach(arr => {
                 arr[1]();
             });
-            enable_animation.checked = false;
+            enable_animation.checked = DEFAULT_GLOBAL_ANIMATION_ENABLED;
             send("reset_animation_all");
         });
 
@@ -1720,7 +1721,7 @@
                 let new_count = ledsCount - animation_elements.length;
                 
                 for (let i = 0; i < new_count; i++) {
-                    alloc_animation_element(animation_elements.length, false, 0);
+                    alloc_animation_element(animation_elements.length, DEFAULT_ANIMATION_ENABLED, DEFAULT_ANIMATION_MODE);
                 }
             } else if (ledsCount < animation_elements.length) {
                 let del_count = animation_elements.length - ledsCount;

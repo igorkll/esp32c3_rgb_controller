@@ -12,7 +12,17 @@ bool filesystem_init() {
         .format_if_mount_failed = false
     };
 
-    return esp_vfs_spiffs_register(&fs_config) == ESP_OK;
+    esp_vfs_spiffs_conf_t fs_config2 = {
+        .base_path = "/data",
+        .partition_label = "data",
+        .max_files = 2,
+        .format_if_mount_failed = false
+    };
+
+    bool ok1 = esp_vfs_spiffs_register(&fs_config) == ESP_OK;
+    bool ok2 = esp_vfs_spiffs_register(&fs_config2) == ESP_OK;
+
+    return ok1 && ok2;
 }
 
 void* filesystem_readFileToHeap(const char* path) {
