@@ -3851,6 +3851,60 @@ static void animation_color_pair(
 }
 
 // --------------------------------------------------
+// Random Color Pair Selector
+// --------------------------------------------------
+
+static unsigned animation_color_pair_random_mode(uint64_t segment) {
+    // All values are coprime with 42.
+    // This creates a pseudo-random permutation without
+    // repeating modes inside one group of 42 switches.
+    static const uint8_t strides[] = {
+        1, 5, 11, 13, 17, 19,
+        23, 25, 29, 31, 37, 41
+    };
+
+    uint64_t block = segment / 42u;
+    unsigned position = (unsigned)(segment % 42u);
+
+    uint32_t seed = hash32(
+        (uint32_t)block * 0x9E3779B9u +
+        0xA511E9B3u
+    );
+
+    unsigned start = seed % 42u;
+
+    unsigned stride = strides[
+        hash32(seed ^ 0x85EBCA6Bu) % 12u
+    ];
+
+    return (start + position * stride) % 42u;
+}
+
+// --------------------------------------------------
+// 167. Random Color Pairs
+// --------------------------------------------------
+
+static void animation_167(size_t i, double t) {
+    // 500 time units between switches.
+    // Every color-pair animation reaches minimum brightness
+    // at these exact time boundaries.
+    const double switch_interval = 500.0;
+
+    uint64_t segment = (uint64_t)floor(
+        t / switch_interval
+    );
+
+    unsigned selected_mode =
+        animation_color_pair_random_mode(segment);
+
+    animation_color_pair(
+        i,
+        t,
+        selected_mode
+    );
+}
+
+// --------------------------------------------------
 // Animation dispatcher
 // --------------------------------------------------
 
@@ -4038,6 +4092,8 @@ static void animation_led(
         case 164: animation_color_pair(index, t, 39); break;
         case 165: animation_color_pair(index, t, 40); break;
         case 166: animation_color_pair(index, t, 41); break;
+
+        case 167: animation_167(index, t); break;
     }
 }
 
