@@ -1997,6 +1997,630 @@ static void animation_74(size_t i, float pos, double t) {
 }
 
 // --------------------------------------------------
+// 75. Classic Red Green
+// --------------------------------------------------
+
+static void animation_75(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 4.0f);
+    float local = mod_positive(pos, 4.0f);
+
+    float hue = (bulb % 2) ? 85.0f : 0.0f;
+
+    if (local > 0.45f) {
+        set_led(i, hue, 255, 0.0f);
+        return;
+    }
+
+    float brightness = 0.76f +
+        wave(t * 0.035 + bulb * 0.48f) * 0.16f;
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 76. Vintage Amber
+// --------------------------------------------------
+
+static void animation_76(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 5.0f);
+    float local = mod_positive(pos, 5.0f);
+
+    if (local > 0.45f) {
+        set_led(i, 28, 230, 0.0f);
+        return;
+    }
+
+    double q = t * 0.12 + bulb * 0.37;
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)bulb * 73856093u ^
+        (uint32_t)slot * 19349663u
+    );
+
+    float a = hash01(seed);
+    float b = hash01(seed + 1u);
+
+    float smooth = phase * phase * (3.0f - 2.0f * phase);
+
+    float flicker = a + (b - a) * smooth;
+
+    float brightness = 0.54f + flicker * 0.38f;
+
+    set_led(i, 28, 230, brightness);
+}
+
+// --------------------------------------------------
+// 77. Ruby Afterglow
+// --------------------------------------------------
+
+static void animation_77(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 4.0f);
+    float local = mod_positive(pos, 4.0f);
+
+    if (local > 0.45f) {
+        set_led(i, 0, 255, 0.012f);
+        return;
+    }
+
+    float pulse = wave(t * 0.045 + bulb * 0.73f);
+
+    float brightness = 0.12f + pulse * 0.78f;
+
+    set_led(i, 0, 255, brightness);
+}
+
+// --------------------------------------------------
+// 78. Evergreen Twinkle
+// --------------------------------------------------
+
+static void animation_78(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 5.0f);
+    float local = mod_positive(pos, 5.0f);
+
+    if (local > 0.45f) {
+        set_led(i, 85, 255, 0.0f);
+        return;
+    }
+
+    double q = t * 0.075 + bulb * 0.13;
+
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)bulb * 92821u ^
+        (uint32_t)slot * 68917u
+    );
+
+    float event = hash01(seed) > 0.55f;
+
+    float sparkle = powf(sinf(PI * phase), 3.0f);
+
+    float brightness = 0.035f +
+        event * sparkle * 0.92f;
+
+    set_led(i, 85, 255, brightness);
+}
+
+// --------------------------------------------------
+// 79. Sapphire Alternating
+// --------------------------------------------------
+
+static void animation_79(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 4.0f);
+    float local = mod_positive(pos, 4.0f);
+
+    float hue = (bulb % 2) ? 205.0f : 170.0f;
+
+    if (local > 0.45f) {
+        set_led(i, hue, 245, 0.018f);
+        return;
+    }
+
+    float brightness = 0.22f +
+        wave(t * 0.04 + bulb * 0.61f) * 0.70f;
+
+    set_led(i, hue, 245, brightness);
+}
+
+// --------------------------------------------------
+// 80. Red Green Wave Chase
+// --------------------------------------------------
+
+static void animation_80(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 4.0f);
+    float local = mod_positive(pos, 4.0f);
+
+    float hue = (bulb % 2) ? 85.0f : 0.0f;
+
+    float brightness = 0.02f;
+
+    float phase = wave(t * 0.10 - bulb * 0.28f);
+
+    brightness += powf(phase, 3.0f) * 0.92f;
+
+    if (local > 0.45f)
+        brightness *= 0.08f;
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 81. Golden Cascade
+// --------------------------------------------------
+
+static void animation_81(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 5.0f);
+    float local = mod_positive(pos, 5.0f);
+
+    float phase = mod_positive(
+        t * 0.075 - bulb * 0.14f,
+        2.0f
+    );
+
+    float brightness = 0.025f +
+        expf(-phase * 2.7f) * 0.91f;
+
+    if (local > 0.45f)
+        brightness *= 0.06f;
+
+    set_led(i, 38, 235, brightness);
+}
+
+// --------------------------------------------------
+// 82. Paired Ruby Emerald
+// --------------------------------------------------
+
+static void animation_82(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 6.0f);
+    float local = mod_positive(pos, 6.0f);
+
+    float hue;
+
+    if (local < 0.45f) {
+        hue = 0.0f;
+    } else if (fabsf(local - 3.0f) < 0.45f) {
+        hue = 85.0f;
+    } else {
+        set_led(i, 0, 255, 0.0f);
+        return;
+    }
+
+    float phase = wave(t * 0.045 + group * 0.65f);
+
+    float brightness = 0.12f + phase * 0.83f;
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 83. Candy Cane Dots
+// --------------------------------------------------
+
+static void animation_83(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 4.0f);
+    float local = mod_positive(pos, 4.0f);
+
+    float hue = (bulb % 2) ? 0.0f : 85.0f;
+
+    double q = t * 0.09 + bulb * 0.23f;
+    float phase = mod_positive(q, 1.0f);
+
+    float brightness = phase < 0.35f
+        ? 0.92f
+        : 0.035f;
+
+    if (local > 0.45f)
+        brightness = 0.0f;
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 84. Champagne Glow
+// --------------------------------------------------
+
+static void animation_84(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 6.0f);
+    float local = mod_positive(pos, 6.0f);
+
+    float brightness = 0.20f +
+        wave(t * 0.035 + bulb * 0.53f) * 0.58f;
+
+    if (local > 0.45f)
+        brightness = 0.008f;
+
+    set_led(i, 32, 185, brightness);
+}
+
+// --------------------------------------------------
+// 85. Teal Running Lights
+// --------------------------------------------------
+
+static void animation_85(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 5.0f);
+    float local = mod_positive(pos, 5.0f);
+
+    float phase = mod_positive(
+        t * 0.13 - bulb * 0.16f,
+        1.0f
+    );
+
+    float brightness = 0.015f +
+        expf(-phase * 5.0f) * 0.90f;
+
+    if (local > 0.45f)
+        brightness *= 0.05f;
+
+    set_led(i, 155, 255, brightness);
+}
+
+// --------------------------------------------------
+// 86. Violet Blue Pair
+// --------------------------------------------------
+
+static void animation_86(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 4.0f);
+    float local = mod_positive(pos, 4.0f);
+
+    float hue = (bulb % 2) ? 215.0f : 185.0f;
+
+    float brightness = 0.08f +
+        wave(t * 0.035 + bulb * 0.52f) * 0.72f;
+
+    if (local > 0.45f)
+        brightness *= 0.06f;
+
+    set_led(i, hue, 245, brightness);
+}
+
+// --------------------------------------------------
+// 87. Ruby Cluster Twinkle
+// --------------------------------------------------
+
+static void animation_87(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 6.0f);
+    float local = mod_positive(pos, 6.0f);
+
+    if (local > 0.45f &&
+        fabsf(local - 2.0f) > 0.45f) {
+        set_led(i, 0, 255, 0.0f);
+        return;
+    }
+
+    int bulb = group * 2 +
+        (local > 1.0f ? 1 : 0);
+
+    double q = t * 0.08 + bulb * 0.19;
+
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)bulb * 1234567u ^
+        (uint32_t)slot * 7654321u
+    );
+
+    float event = hash01(seed) > 0.48f;
+
+    float sparkle = powf(sinf(PI * phase), 4.0f);
+
+    float brightness = 0.035f +
+        event * sparkle * 0.92f;
+
+    set_led(i, 0, 255, brightness);
+}
+
+// --------------------------------------------------
+// 88. Green Breathing Bulbs
+// --------------------------------------------------
+
+static void animation_88(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 4.0f);
+    float local = mod_positive(pos, 4.0f);
+
+    float brightness = 0.12f +
+        wave(t * 0.035 + bulb * 0.31f) * 0.72f;
+
+    if (local > 0.45f)
+        brightness *= 0.025f;
+
+    set_led(i, 85, 255, brightness);
+}
+
+// --------------------------------------------------
+// 89. Ruby Gold Sparkle
+// --------------------------------------------------
+
+static void animation_89(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 5.0f);
+    float local = mod_positive(pos, 5.0f);
+
+    float hue = (bulb % 2) ? 0.0f : 38.0f;
+
+    double q = t * 0.055 + bulb * 0.17;
+
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)bulb * 92821u ^
+        (uint32_t)slot * 68917u
+    );
+
+    float event = hash01(seed) > 0.65f;
+
+    float sparkle = powf(sinf(PI * phase), 3.0f);
+
+    float brightness = 0.48f +
+        event * sparkle * 0.48f;
+
+    if (local > 0.45f)
+        brightness *= 0.025f;
+
+    set_led(i, hue, 245, brightness);
+}
+
+// --------------------------------------------------
+// 90. Emerald Cascade
+// --------------------------------------------------
+
+static void animation_90(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 5.0f);
+    float local = mod_positive(pos, 5.0f);
+
+    float phase = mod_positive(
+        t * 0.10 - bulb * 0.16f,
+        3.0f
+    );
+
+    float brightness = 0.035f +
+        expf(-phase * 1.75f) * 0.80f;
+
+    if (local > 0.45f)
+        brightness *= 0.04f;
+
+    set_led(i, 85, 255, brightness);
+}
+
+// --------------------------------------------------
+// 91. Ruby Slow Pulse
+// --------------------------------------------------
+
+static void animation_91(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 5.0f);
+    float local = mod_positive(pos, 5.0f);
+
+    float phase = wave(
+        t * 0.025 + bulb * 0.38f
+    );
+
+    float brightness = 0.09f +
+        powf(phase, 2.0f) * 0.83f;
+
+    if (local > 0.45f)
+        brightness = 0.006f;
+
+    set_led(i, 0, 255, brightness);
+}
+
+// --------------------------------------------------
+// 92. Blue Firefly
+// --------------------------------------------------
+
+static void animation_92(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 6.0f);
+    float local = mod_positive(pos, 6.0f);
+
+    if (local > 0.45f) {
+        set_led(i, 170, 255, 0.006f);
+        return;
+    }
+
+    double q = t * 0.065 + bulb * 0.21;
+
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)bulb * 73856093u ^
+        (uint32_t)slot * 19349663u
+    );
+
+    float event = hash01(seed) > 0.68f;
+
+    float flash = powf(sinf(PI * phase), 5.0f);
+
+    float brightness = 0.025f +
+        event * flash * 0.90f;
+
+    set_led(i, 170, 255, brightness);
+}
+
+// --------------------------------------------------
+// 93. Double Flash
+// --------------------------------------------------
+
+static void animation_93(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 5.0f);
+    float local = mod_positive(pos, 5.0f);
+
+    float hue = (bulb % 2) ? 85.0f : 0.0f;
+
+    float phase = mod_positive(
+        t * 0.115 + bulb * 0.18f,
+        1.0f
+    );
+
+    float brightness = 0.035f;
+
+    if (phase < 0.12f ||
+        (phase > 0.25f && phase < 0.37f)) {
+        brightness = 0.95f;
+    }
+
+    if (local > 0.45f)
+        brightness = 0.0f;
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 94. Amber Emerald Pair
+// --------------------------------------------------
+
+static void animation_94(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 7.0f);
+    float local = mod_positive(pos, 7.0f);
+
+    float hue;
+
+    if (local < 0.45f) {
+        hue = 38.0f;
+    } else if (fabsf(local - 3.0f) < 0.45f) {
+        hue = 85.0f;
+    } else {
+        set_led(i, 38, 225, 0.0f);
+        return;
+    }
+
+    float phase = wave(
+        t * 0.055 + group * 0.74f
+    );
+
+    float brightness = 0.15f +
+        powf(phase, 3.0f) * 0.78f;
+
+    set_led(i, hue, 245, brightness);
+}
+
+// --------------------------------------------------
+// 95. Ruby Train
+// --------------------------------------------------
+
+static void animation_95(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 4.0f);
+    float local = mod_positive(pos, 4.0f);
+
+    float phase = mod_positive(
+        t * 0.075 - bulb * 0.11f,
+        2.5f
+    );
+
+    float brightness = 0.025f +
+        expf(-phase * 2.1f) * 0.90f;
+
+    if (local > 0.45f)
+        brightness *= 0.015f;
+
+    set_led(i, 0, 255, brightness);
+}
+
+// --------------------------------------------------
+// 96. Green Ruby Twinkle
+// --------------------------------------------------
+
+static void animation_96(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 5.0f);
+    float local = mod_positive(pos, 5.0f);
+
+    float hue = (bulb % 2) ? 85.0f : 0.0f;
+
+    if (local > 0.45f) {
+        set_led(i, hue, 255, 0.008f);
+        return;
+    }
+
+    double q = t * 0.06 + bulb * 0.15;
+
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)bulb * 92821u ^
+        (uint32_t)slot * 68917u
+    );
+
+    float event = hash01(seed) > 0.52f;
+
+    float flash = powf(sinf(PI * phase), 4.0f);
+
+    float brightness = 0.14f +
+        event * flash * 0.78f;
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 97. Magenta Jewel
+// --------------------------------------------------
+
+static void animation_97(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 6.0f);
+    float local = mod_positive(pos, 6.0f);
+
+    float pulse = wave(
+        t * 0.045 + bulb * 0.47f
+    );
+
+    float brightness = 0.08f +
+        pulse * 0.80f;
+
+    if (local > 0.45f)
+        brightness *= 0.035f;
+
+    set_led(i, 220, 245, brightness);
+}
+
+// --------------------------------------------------
+// 98. Ruby Sapphire Alternation
+// --------------------------------------------------
+
+static void animation_98(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 4.0f);
+    float local = mod_positive(pos, 4.0f);
+
+    float hue = (bulb % 2) ? 170.0f : 0.0f;
+
+    float phase = wave(
+        t * 0.04 + bulb * 0.62f
+    );
+
+    float brightness = 0.16f +
+        phase * 0.76f;
+
+    if (local > 0.45f)
+        brightness *= 0.025f;
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 99. Classic Two Color Fade
+// --------------------------------------------------
+
+static void animation_99(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 5.0f);
+    float local = mod_positive(pos, 5.0f);
+
+    float hue = (bulb % 2) ? 85.0f : 0.0f;
+
+    float phase = wave(
+        t * 0.022 + bulb * 0.57f
+    );
+
+    float brightness = 0.045f +
+        powf(phase, 1.5f) * 0.88f;
+
+    if (local > 0.45f)
+        brightness = 0.0f;
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
 // Animation dispatcher
 // --------------------------------------------------
 
@@ -2084,6 +2708,32 @@ static void animation_led(
         case 72: animation_72(index, pos, t); break;
         case 73: animation_73(index, pos, t); break;
         case 74: animation_74(index, pos, t); break;
+
+        case 75: animation_75(index, pos, t); break;
+        case 76: animation_76(index, pos, t); break;
+        case 77: animation_77(index, pos, t); break;
+        case 78: animation_78(index, pos, t); break;
+        case 79: animation_79(index, pos, t); break;
+        case 80: animation_80(index, pos, t); break;
+        case 81: animation_81(index, pos, t); break;
+        case 82: animation_82(index, pos, t); break;
+        case 83: animation_83(index, pos, t); break;
+        case 84: animation_84(index, pos, t); break;
+        case 85: animation_85(index, pos, t); break;
+        case 86: animation_86(index, pos, t); break;
+        case 87: animation_87(index, pos, t); break;
+        case 88: animation_88(index, pos, t); break;
+        case 89: animation_89(index, pos, t); break;
+        case 90: animation_90(index, pos, t); break;
+        case 91: animation_91(index, pos, t); break;
+        case 92: animation_92(index, pos, t); break;
+        case 93: animation_93(index, pos, t); break;
+        case 94: animation_94(index, pos, t); break;
+        case 95: animation_95(index, pos, t); break;
+        case 96: animation_96(index, pos, t); break;
+        case 97: animation_97(index, pos, t); break;
+        case 98: animation_98(index, pos, t); break;
+        case 99: animation_99(index, pos, t); break;
     }
 }
 
