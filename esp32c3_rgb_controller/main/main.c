@@ -510,6 +510,7 @@ static void* callback_get_music_enable(void* user_ctx, char* content, size_t len
     
     char* ret = malloc(1);
     ret[0] = enable;
+    *retsize = 1;
     return ret;
 }
 
