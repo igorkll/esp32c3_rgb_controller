@@ -1871,8 +1871,9 @@
                 fetchEnd();
             });
 
-            fetchCallback("get_music_volume", data => {
-                music_slider._setValue(parseInt(data));
+            fetchCallbackBinary("get_music_volume", data => {
+                const bytes = new Uint8Array(data);
+                volume_slider._setValue(bytes[0]);
                 fetchEnd();
             });
         });

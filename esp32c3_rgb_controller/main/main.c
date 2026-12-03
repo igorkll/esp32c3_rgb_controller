@@ -555,6 +555,13 @@ static void callback_set_music_volume(void* user_ctx, char* content, size_t len)
     uint8_t volume = content[0];
     ESP_LOGI(TAG, "set music volume: %i", (int)volume);
     currentConfig.music_volume = volume;
+    sound_update();
+}
+
+static void callback_set_music_volume_and_save(void* user_ctx, char* content, size_t len) {
+    uint8_t volume = content[0];
+    ESP_LOGI(TAG, "set music volume and save: %i", (int)volume);
+    currentConfig.music_volume = volume;
     save_config();
     sound_update();
 }
@@ -958,6 +965,7 @@ void app_main() {
     wifi_attachCallback_get_binary("/get_music_index", callback_get_music_index, NULL);
 
     wifi_attachCallback_post("/set_music_volume", callback_set_music_volume, NULL);
+    wifi_attachCallback_post("/set_music_volume_and_save", callback_set_music_volume_and_save, NULL);
     wifi_attachCallback_get_binary("/get_music_volume", callback_get_music_volume, NULL);
 
     sound_update();
