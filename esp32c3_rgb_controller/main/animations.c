@@ -3905,6 +3905,707 @@ static void animation_167(size_t i, double t) {
 }
 
 // --------------------------------------------------
+// Shared helpers for the new effects
+// --------------------------------------------------
+
+static float animation_fx_clamp(float value) {
+    if (value < 0.0f) return 0.0f;
+    if (value > 1.0f) return 1.0f;
+    return value;
+}
+
+// Deterministic temporal noise, independently varied along the strip.
+static float animation_fx_noise(
+    float pos,
+    double t,
+    float rate,
+    float spatial_rate,
+    uint32_t seed
+) {
+    double q = t * rate;
+    double q_floor = floor(q);
+    float phase = (float)(q - q_floor);
+    phase = phase * phase * (3.0f - 2.0f * phase);
+
+    uint32_t slot = (uint32_t)q_floor;
+    uint32_t cell = (uint32_t)floorf(pos * spatial_rate);
+
+    uint32_t key_a = seed ^ (cell * 0x9E3779B9u) ^ (slot * 0x85EBCA6Bu);
+    uint32_t key_b = seed ^ (cell * 0x9E3779B9u) ^ ((slot + 1u) * 0x85EBCA6Bu);
+
+    float a = hash01(hash32(key_a));
+    float b = hash01(hash32(key_b));
+
+    return a + (b - a) * phase;
+}
+
+// --------------------------------------------------
+// 168-187. Fire effects
+// --------------------------------------------------
+
+static void animation_fire_effect(size_t i, float pos, double t, unsigned mode) {
+    float n1 = animation_fx_noise(pos, t, 0.19f, 0.31f, 0xF1A30001u);
+    float n2 = animation_fx_noise(pos, t, 0.43f, 0.77f, 0xF1A30002u);
+    float n3 = animation_fx_noise(pos, t, 0.81f, 1.31f, 0xF1A30003u);
+    float slow = wave(pos * 0.19f - t * 0.055);
+    float fast = wave(pos * 0.47f - t * 0.13);
+
+    float hue = 18.0f;
+    float saturation = 255.0f;
+    float brightness = 0.2f;
+
+    switch (mode) {
+        case 0: { // Fireplace: broad, irregular orange flame
+            float heat = animation_fx_clamp(0.16f + n1 * 0.48f + n2 * 0.20f + slow * 0.16f);
+            hue = 3.0f + heat * 34.0f;
+            brightness = 0.08f + heat * 0.92f;
+            break;
+        }
+        case 1: { // Torch: narrow tongues rising and collapsing
+            float tongue = powf(animation_fx_clamp(wave(pos * 0.27f - t * 0.12 + n1 * 0.16f)), 4.0f);
+            float heat = animation_fx_clamp(0.08f + n1 * 0.22f + tongue * 0.70f);
+            hue = 2.0f + heat * 35.0f;
+            brightness = 0.035f + heat * 0.965f;
+            break;
+        }
+        case 2: { // Ember bed: mostly dark coals with occasional hot cores
+            float ember = powf(n2, 5.0f);
+            float heat = 0.035f + n1 * 0.20f + ember * 0.75f;
+            hue = 1.0f + ember * 27.0f;
+            brightness = heat;
+            break;
+        }
+        case 3: { // Blue gas flame: cyan-blue base with flickering tips
+            float core = animation_fx_clamp(0.25f + fast * 0.42f + n2 * 0.33f);
+            hue = 145.0f + (1.0f - core) * 34.0f;
+            saturation = 235.0f;
+            brightness = 0.12f + core * 0.88f;
+            break;
+        }
+        case 4: { // Bonfire: layered low and tall flame tongues
+            float low = wave(pos * 0.13f - t * 0.045);
+            float tall = powf(wave(pos * 0.31f - t * 0.10 + n2 * 0.22f), 3.0f);
+            float heat = animation_fx_clamp(0.12f + n1 * 0.25f + low * 0.20f + tall * 0.43f);
+            hue = 2.0f + heat * 38.0f;
+            brightness = 0.06f + heat * 0.94f;
+            break;
+        }
+        case 5: { // Gas burner: separate repeating blue flame cones
+            float cone = powf(animation_fx_clamp(wave(pos * 0.42f - t * 0.075f)), 5.0f);
+            float flicker = 0.55f + n1 * 0.45f;
+            hue = 150.0f + cone * 25.0f;
+            saturation = 245.0f;
+            brightness = 0.08f + cone * flicker * 0.88f;
+            break;
+        }
+        case 6: { // Crackling wood: dim logs with brief bright crackles
+            float crackle = powf(n3, 8.0f);
+            float heat = 0.08f + n1 * 0.20f + crackle * 0.72f;
+            hue = 4.0f + crackle * 36.0f;
+            brightness = heat;
+            break;
+        }
+        case 7: { // Furnace: deep red core with slow orange heat surges
+            float surge = wave(t * 0.022 + pos * 0.045f);
+            float heat = animation_fx_clamp(0.22f + surge * 0.48f + n2 * 0.30f);
+            hue = 0.0f + heat * 30.0f;
+            brightness = 0.18f + heat * 0.82f;
+            break;
+        }
+        case 8: { // Blowtorch: concentrated blue core and yellow-orange edge
+            float core = powf(animation_fx_clamp(wave(pos * 0.22f - t * 0.085)), 2.0f);
+            float mix = animation_fx_clamp(core * 0.72f + n1 * 0.28f);
+            hue = 12.0f + mix * 145.0f;
+            saturation = 245.0f;
+            brightness = 0.15f + mix * 0.82f;
+            break;
+        }
+        case 9: { // Molten metal: viscous orange bubbles
+            float bubble = wave(pos * 0.16f + sinf((float)t * 0.025f) * 0.7f);
+            float heat = animation_fx_clamp(0.18f + bubble * 0.48f + n2 * 0.34f);
+            hue = 5.0f + heat * 31.0f;
+            brightness = 0.12f + powf(heat, 1.5f) * 0.88f;
+            break;
+        }
+        case 10: { // Wildfire: fast, turbulent flame fronts
+            float tongues = powf(animation_fx_clamp(wave(pos * 0.38f - t * 0.11 + n1 * 0.35f)), 3.0f);
+            float heat = animation_fx_clamp(0.06f + tongues * 0.62f + n3 * 0.32f);
+            hue = 1.0f + heat * 39.0f;
+            brightness = 0.035f + heat * 0.965f;
+            break;
+        }
+        case 11: { // Charcoal: very dark red with isolated glowing cracks
+            float crack = powf(n3, 9.0f);
+            float bed = 0.025f + n1 * 0.075f;
+            hue = 0.0f + crack * 23.0f;
+            brightness = bed + crack * 0.84f;
+            break;
+        }
+        case 12: { // Match flare: bright flare followed by a quick decay
+            float phase = mod_positive(t * 0.055 + pos * 0.018f, 1.0f);
+            float envelope = expf(-phase * 4.3f) * (0.45f + n2 * 0.55f);
+            hue = 4.0f + envelope * 36.0f;
+            brightness = 0.025f + envelope * 0.95f;
+            break;
+        }
+        case 13: { // Chimney: rolling broad flame layers
+            float roll = wave(pos * 0.095f - t * 0.065) * 0.55f + wave(pos * 0.21f - t * 0.11) * 0.45f;
+            float heat = animation_fx_clamp(0.12f + roll * 0.55f + n1 * 0.33f);
+            hue = 3.0f + heat * 34.0f;
+            brightness = 0.09f + heat * 0.91f;
+            break;
+        }
+        case 14: { // Campfire logs: stable ember line interrupted by sparks
+            float spark = powf(n3, 7.0f);
+            float heat = 0.11f + n1 * 0.12f + spark * 0.72f;
+            hue = 1.0f + spark * 33.0f;
+            brightness = heat;
+            break;
+        }
+        case 15: { // Pilot light: compact, mostly blue flame with a warm tip
+            float tip = animation_fx_clamp(wave(pos * 0.25f - t * 0.07f) * 0.6f + n2 * 0.4f);
+            hue = 154.0f - tip * 28.0f;
+            saturation = 240.0f;
+            brightness = 0.25f + tip * 0.65f;
+            break;
+        }
+        case 16: { // Copper flame: dense orange-copper flicker
+            float heat = animation_fx_clamp(0.20f + n1 * 0.42f + fast * 0.18f + n2 * 0.20f);
+            hue = 18.0f + heat * 17.0f;
+            saturation = 220.0f;
+            brightness = 0.16f + heat * 0.84f;
+            break;
+        }
+        case 17: { // Firestorm: multi-scale chaotic heat
+            float turbulence = n1 * 0.34f + n2 * 0.33f + n3 * 0.33f;
+            float heat = animation_fx_clamp(0.08f + turbulence * 0.78f + slow * 0.14f);
+            hue = 1.0f + heat * 38.0f;
+            brightness = 0.04f + heat * 0.96f;
+            break;
+        }
+        case 18: { // Flying sparks: dark field with short hot streaks
+            float spark = powf(n3, 10.0f);
+            float trail = powf(n2, 4.0f) * (0.15f + fast * 0.25f);
+            float heat = animation_fx_clamp(0.015f + spark * 0.88f + trail);
+            hue = 8.0f + spark * 34.0f;
+            brightness = heat;
+            break;
+        }
+        default: { // Golden flame: yellow heart and orange flickering edges
+            float core = animation_fx_clamp(0.18f + n1 * 0.35f + wave(pos * 0.29f - t * 0.09) * 0.47f);
+            hue = 24.0f + (1.0f - core) * 18.0f;
+            saturation = 230.0f;
+            brightness = 0.12f + core * 0.88f;
+            break;
+        }
+    }
+
+    set_led(i, hue, saturation, animation_fx_clamp(brightness));
+}
+
+static void animation_168(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 0u);
+}
+
+static void animation_169(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 1u);
+}
+
+static void animation_170(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 2u);
+}
+
+static void animation_171(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 3u);
+}
+
+static void animation_172(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 4u);
+}
+
+static void animation_173(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 5u);
+}
+
+static void animation_174(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 6u);
+}
+
+static void animation_175(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 7u);
+}
+
+static void animation_176(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 8u);
+}
+
+static void animation_177(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 9u);
+}
+
+static void animation_178(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 10u);
+}
+
+static void animation_179(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 11u);
+}
+
+static void animation_180(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 12u);
+}
+
+static void animation_181(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 13u);
+}
+
+static void animation_182(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 14u);
+}
+
+static void animation_183(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 15u);
+}
+
+static void animation_184(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 16u);
+}
+
+static void animation_185(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 17u);
+}
+
+static void animation_186(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 18u);
+}
+
+static void animation_187(size_t i, float pos, double t) {
+    animation_fire_effect(i, pos, t, 19u);
+}
+
+// --------------------------------------------------
+// 188-207. Water, rain and liquid effects
+// --------------------------------------------------
+
+static void animation_water_effect(size_t i, float pos, double t, unsigned mode) {
+    float n1 = animation_fx_noise(pos, t, 0.13f, 0.23f, 0xA9E20001u);
+    float n2 = animation_fx_noise(pos, t, 0.37f, 0.91f, 0xA9E20002u);
+    float n3 = animation_fx_noise(pos, t, 0.72f, 1.67f, 0xA9E20003u);
+    float a = wave(pos * 0.13f - t * 0.035);
+    float b = wave(pos * 0.29f + t * 0.052);
+
+    float hue = 155.0f;
+    float saturation = 220.0f;
+    float brightness = 0.2f;
+
+    switch (mode) {
+        case 0: { // Calm lake: slow broad ripples
+            float ripple = a * 0.55f + b * 0.45f;
+            hue = 155.0f + ripple * 12.0f;
+            brightness = 0.10f + ripple * 0.42f + n1 * 0.12f;
+            break;
+        }
+        case 1: { // Rainfall: narrow falling streaks
+            float streak = powf(animation_fx_clamp(wave(pos * 1.8f - t * 0.72)), 12.0f);
+            hue = 158.0f;
+            saturation = 175.0f;
+            brightness = 0.025f + streak * (0.35f + n2 * 0.55f);
+            break;
+        }
+        case 2: { // Waterfall: continuous descending water curtain
+            float curtain = 0.5f + 0.5f * wave(pos * 0.38f - t * 0.42f + n1 * 0.3f);
+            float texture = 0.55f + n2 * 0.45f;
+            hue = 155.0f + curtain * 12.0f;
+            saturation = 155.0f;
+            brightness = 0.12f + curtain * texture * 0.72f;
+            break;
+        }
+        case 3: { // River current: flowing bands with small turbulence
+            float current = wave(pos * 0.18f - t * 0.11f + n1 * 0.2f);
+            hue = 145.0f + current * 22.0f;
+            brightness = 0.08f + current * 0.48f + n2 * 0.16f;
+            break;
+        }
+        case 4: { // Underwater caustics: intersecting light nets
+            float caustic = fabsf(sinf(pos * 0.31f + (float)t * 0.09f) * sinf(pos * 0.47f - (float)t * 0.063f));
+            caustic = powf(caustic, 2.2f);
+            hue = 145.0f + caustic * 26.0f;
+            saturation = 195.0f;
+            brightness = 0.045f + caustic * 0.78f;
+            break;
+        }
+        case 5: { // Rising bubbles: separated expanding-looking bubbles
+            float bubble = powf(animation_fx_clamp(wave(pos * 0.53f - t * 0.16f)), 10.0f);
+            hue = 150.0f + n1 * 18.0f;
+            saturation = 165.0f;
+            brightness = 0.035f + bubble * 0.70f + n2 * 0.08f;
+            break;
+        }
+        case 6: { // Raindrops on glass: individual sliding drops
+            float drop = powf(n3, 7.0f);
+            float trail = powf(n2, 3.0f) * 0.18f;
+            hue = 158.0f;
+            saturation = 125.0f;
+            brightness = 0.025f + drop * 0.76f + trail;
+            break;
+        }
+        case 7: { // Moonlit water: dark blue surface with moving silver-blue glints
+            float glint = powf(animation_fx_clamp(wave(pos * 0.21f - t * 0.045f + n1 * 0.15f)), 7.0f);
+            hue = 170.0f + glint * 8.0f;
+            saturation = 110.0f;
+            brightness = 0.045f + glint * 0.72f + n2 * 0.08f;
+            break;
+        }
+        case 8: { // Thunderstorm rain: heavy dark rain with bright splashes
+            float rain = powf(animation_fx_clamp(wave(pos * 2.2f - t * 0.95f)), 9.0f);
+            float splash = powf(n3, 6.0f);
+            hue = 165.0f;
+            saturation = 205.0f;
+            brightness = 0.015f + rain * 0.40f + splash * 0.48f;
+            break;
+        }
+        case 9: { // Fountain: periodic upward jets and falling spray
+            float jet = powf(animation_fx_clamp(wave(pos * 0.30f + t * 0.10f)), 5.0f);
+            float spray = n2 * 0.22f;
+            hue = 150.0f + jet * 20.0f;
+            saturation = 185.0f;
+            brightness = 0.04f + jet * 0.67f + spray;
+            break;
+        }
+        case 10: { // Deep pool: slow dark blue depth with bioluminescent points
+            float glow = powf(n3, 6.0f);
+            hue = 170.0f + n1 * 18.0f;
+            saturation = 245.0f;
+            brightness = 0.025f + n1 * 0.10f + glow * 0.72f;
+            break;
+        }
+        case 11: { // River foam: bright crests over deep teal water
+            float crest = powf(animation_fx_clamp(a * 0.65f + b * 0.35f), 5.0f);
+            hue = 140.0f + (1.0f - crest) * 24.0f;
+            saturation = 210.0f;
+            brightness = 0.06f + crest * 0.82f;
+            break;
+        }
+        case 12: { // Tide: very slow incoming and receding water
+            float tide = wave(pos * 0.055f - t * 0.012f);
+            float edge = powf(tide, 4.0f);
+            hue = 150.0f + tide * 15.0f;
+            saturation = 190.0f;
+            brightness = 0.035f + tide * 0.25f + edge * 0.42f;
+            break;
+        }
+        case 13: { // Sun rays underwater: long moving shafts
+            float ray = powf(animation_fx_clamp(wave(pos * 0.075f + t * 0.025f + sinf((float)t * 0.012f) * 0.2f)), 8.0f);
+            hue = 145.0f + ray * 22.0f;
+            saturation = 145.0f;
+            brightness = 0.035f + ray * 0.78f;
+            break;
+        }
+        case 14: { // Cave drips: separated drops and small splash rings
+            float drip = powf(n3, 8.0f);
+            float ring = powf(animation_fx_clamp(wave(pos * 0.65f - t * 0.19f)), 6.0f);
+            hue = 155.0f;
+            saturation = 170.0f;
+            brightness = 0.025f + drip * 0.58f + ring * 0.20f;
+            break;
+        }
+        case 15: { // Whirlpool: rotating-looking spiral current
+            float twist = wave(pos * 0.24f + sinf(pos * 0.07f - (float)t * 0.055f) * 1.5f - t * 0.045f);
+            hue = 160.0f + twist * 20.0f;
+            saturation = 235.0f;
+            brightness = 0.04f + twist * 0.58f + n2 * 0.12f;
+            break;
+        }
+        case 16: { // Sea spray: soft misty bursts
+            float mist = animation_fx_clamp(n1 * 0.45f + n2 * 0.35f + n3 * 0.20f);
+            hue = 155.0f + mist * 10.0f;
+            saturation = 100.0f;
+            brightness = 0.06f + powf(mist, 1.5f) * 0.48f;
+            break;
+        }
+        case 17: { // Aquarium current: gentle layered blue-green streams
+            float current = wave(pos * 0.12f - t * 0.025f) * 0.6f + wave(pos * 0.27f + t * 0.043f) * 0.4f;
+            hue = 130.0f + current * 34.0f;
+            saturation = 220.0f;
+            brightness = 0.07f + current * 0.52f + n2 * 0.12f;
+            break;
+        }
+        case 18: { // Ice melt: cold cyan drops sliding down
+            float drip = powf(animation_fx_clamp(wave(pos * 0.82f - t * 0.22f)), 8.0f);
+            hue = 145.0f + drip * 18.0f;
+            saturation = 120.0f;
+            brightness = 0.035f + drip * 0.72f;
+            break;
+        }
+        default: { // Downpour: dense streaks and splash noise
+            float streak = powf(animation_fx_clamp(wave(pos * 2.8f - t * 1.25f)), 5.0f);
+            float splash = powf(n2, 5.0f);
+            hue = 155.0f + splash * 12.0f;
+            saturation = 190.0f;
+            brightness = 0.025f + streak * 0.38f + splash * 0.44f;
+            break;
+        }
+    }
+
+    set_led(i, hue, saturation, animation_fx_clamp(brightness));
+}
+
+static void animation_188(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 0u);
+}
+
+static void animation_189(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 1u);
+}
+
+static void animation_190(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 2u);
+}
+
+static void animation_191(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 3u);
+}
+
+static void animation_192(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 4u);
+}
+
+static void animation_193(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 5u);
+}
+
+static void animation_194(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 6u);
+}
+
+static void animation_195(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 7u);
+}
+
+static void animation_196(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 8u);
+}
+
+static void animation_197(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 9u);
+}
+
+static void animation_198(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 10u);
+}
+
+static void animation_199(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 11u);
+}
+
+static void animation_200(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 12u);
+}
+
+static void animation_201(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 13u);
+}
+
+static void animation_202(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 14u);
+}
+
+static void animation_203(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 15u);
+}
+
+static void animation_204(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 16u);
+}
+
+static void animation_205(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 17u);
+}
+
+static void animation_206(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 18u);
+}
+
+static void animation_207(size_t i, float pos, double t) {
+    animation_water_effect(i, pos, t, 19u);
+}
+
+// --------------------------------------------------
+// 208-227. Animated gradient effects
+// --------------------------------------------------
+
+static void animation_gradient_effect(size_t i, float pos, double t, unsigned mode) {
+    static const float palettes[20][4] = {
+        {  0,   8,  22,  42}, // Ember
+        {245, 255,  12,  32}, // Sunset
+        {110, 135, 160, 185}, // Lagoon
+        {190, 210, 230, 245}, // Violet
+        { 65,  80,  96, 118}, // Forest
+        {220, 235, 250,   8}, // Berry
+        {125, 145, 165, 190}, // Tropical water
+        { 28,  38,  52,  72}, // Citrus
+        {230, 245,   2,  18}, // Candy
+        {170, 190, 212, 232}, // Royal blue
+        { 72,  88,  30,  42}, // Emerald gold
+        {225, 245, 155, 175}, // Magenta cyan
+        {250,   4,  18,  38}, // Dawn
+        {145, 160, 180, 202}, // Arctic
+        {  8,  18,  28,  40}, // Copper
+        {205, 220, 238, 250}, // Orchid
+        { 95, 120, 145, 170}, // Tropical
+        {235, 248,   0,  14}, // Crimson rose
+        {150, 168, 185, 202}, // Blue flame
+        { 85, 115, 145, 175}  // Aurora
+    };
+
+    static const float density[20] = {
+        0.052f, 0.041f, 0.033f, 0.047f, 0.029f,
+        0.056f, 0.038f, 0.044f, 0.061f, 0.035f,
+        0.049f, 0.043f, 0.032f, 0.058f, 0.037f,
+        0.046f, 0.027f, 0.064f, 0.039f, 0.031f
+    };
+
+    static const float velocity[20] = {
+        0.0060f, 0.0040f, 0.0030f, 0.0050f, 0.0025f,
+        0.0070f, 0.0035f, 0.0045f, 0.0065f, 0.0032f,
+        0.0055f, 0.0042f, 0.0022f, 0.0062f, 0.0038f,
+        0.0048f, 0.0028f, 0.0075f, 0.0036f, 0.0026f
+    };
+
+    static const float saturation[20] = {
+        255, 230, 220, 185, 245,
+        220, 210, 250, 235, 245,
+        235, 210, 225, 155, 235,
+        195, 220, 255, 245, 175
+    };
+
+    if (mode >= 20)
+        return;
+
+    // Every gradient moves continuously, but its palette remains fixed.
+    float x = pos * density[mode] + (float)(t * velocity[mode]);
+
+    // Different spatial distortions make the gradients look distinct.
+    switch (mode % 5u) {
+        case 1:
+            x += sinf(pos * 0.035f + (float)t * 0.025f) * 0.34f;
+            break;
+        case 2:
+            x += sinf(pos * 0.018f - (float)t * 0.031f) * 0.62f;
+            break;
+        case 3:
+            x -= sinf(pos * 0.027f + (float)t * 0.018f) * 0.43f;
+            break;
+        case 4:
+            x += wave(pos * 0.021f - (float)t * 0.012f) * 0.75f;
+            break;
+        default:
+            break;
+    }
+
+    float q = mod_positive(x, 4.0f);
+    int index = (int)floorf(q);
+    float fraction = q - (float)index;
+
+    float hueA = palettes[mode][index];
+    float hueB = palettes[mode][(index + 1) & 3];
+
+    // Interpolate across the shortest hue arc.
+    float delta = hueB - hueA;
+    if (delta > 128.0f) delta -= 256.0f;
+    if (delta < -128.0f) delta += 256.0f;
+
+    float hue = hueA + delta * fraction;
+
+    // Subtle animated luminance variation; hue gradient stays smooth.
+    float shimmer = wave(pos * 0.045f + (float)t * (0.012f + mode * 0.00015f));
+    float brightness = 0.72f + shimmer * 0.22f;
+    float sat = saturation[mode];
+
+    set_led(i, hue, sat, brightness);
+}
+
+static void animation_208(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 0u);
+}
+
+static void animation_209(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 1u);
+}
+
+static void animation_210(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 2u);
+}
+
+static void animation_211(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 3u);
+}
+
+static void animation_212(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 4u);
+}
+
+static void animation_213(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 5u);
+}
+
+static void animation_214(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 6u);
+}
+
+static void animation_215(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 7u);
+}
+
+static void animation_216(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 8u);
+}
+
+static void animation_217(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 9u);
+}
+
+static void animation_218(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 10u);
+}
+
+static void animation_219(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 11u);
+}
+
+static void animation_220(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 12u);
+}
+
+static void animation_221(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 13u);
+}
+
+static void animation_222(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 14u);
+}
+
+static void animation_223(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 15u);
+}
+
+static void animation_224(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 16u);
+}
+
+static void animation_225(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 17u);
+}
+
+static void animation_226(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 18u);
+}
+
+static void animation_227(size_t i, float pos, double t) {
+    animation_gradient_effect(i, pos, t, 19u);
+}
+
+// --------------------------------------------------
 // Animation dispatcher
 // --------------------------------------------------
 
@@ -4094,6 +4795,67 @@ static void animation_led(
         case 166: animation_color_pair(index, t, 41); break;
 
         case 167: animation_167(index, t); break;
+
+        case 168: animation_168(index, pos, t); break;
+        case 169: animation_169(index, pos, t); break;
+        case 170: animation_170(index, pos, t); break;
+        case 171: animation_171(index, pos, t); break;
+        case 172: animation_172(index, pos, t); break;
+        case 173: animation_173(index, pos, t); break;
+        case 174: animation_174(index, pos, t); break;
+        case 175: animation_175(index, pos, t); break;
+        case 176: animation_176(index, pos, t); break;
+        case 177: animation_177(index, pos, t); break;
+        case 178: animation_178(index, pos, t); break;
+        case 179: animation_179(index, pos, t); break;
+        case 180: animation_180(index, pos, t); break;
+        case 181: animation_181(index, pos, t); break;
+        case 182: animation_182(index, pos, t); break;
+        case 183: animation_183(index, pos, t); break;
+        case 184: animation_184(index, pos, t); break;
+        case 185: animation_185(index, pos, t); break;
+        case 186: animation_186(index, pos, t); break;
+        case 187: animation_187(index, pos, t); break;
+        case 188: animation_188(index, pos, t); break;
+        case 189: animation_189(index, pos, t); break;
+        case 190: animation_190(index, pos, t); break;
+        case 191: animation_191(index, pos, t); break;
+        case 192: animation_192(index, pos, t); break;
+        case 193: animation_193(index, pos, t); break;
+        case 194: animation_194(index, pos, t); break;
+        case 195: animation_195(index, pos, t); break;
+        case 196: animation_196(index, pos, t); break;
+        case 197: animation_197(index, pos, t); break;
+        case 198: animation_198(index, pos, t); break;
+        case 199: animation_199(index, pos, t); break;
+        case 200: animation_200(index, pos, t); break;
+        case 201: animation_201(index, pos, t); break;
+        case 202: animation_202(index, pos, t); break;
+        case 203: animation_203(index, pos, t); break;
+        case 204: animation_204(index, pos, t); break;
+        case 205: animation_205(index, pos, t); break;
+        case 206: animation_206(index, pos, t); break;
+        case 207: animation_207(index, pos, t); break;
+        case 208: animation_208(index, pos, t); break;
+        case 209: animation_209(index, pos, t); break;
+        case 210: animation_210(index, pos, t); break;
+        case 211: animation_211(index, pos, t); break;
+        case 212: animation_212(index, pos, t); break;
+        case 213: animation_213(index, pos, t); break;
+        case 214: animation_214(index, pos, t); break;
+        case 215: animation_215(index, pos, t); break;
+        case 216: animation_216(index, pos, t); break;
+        case 217: animation_217(index, pos, t); break;
+        case 218: animation_218(index, pos, t); break;
+        case 219: animation_219(index, pos, t); break;
+        case 220: animation_220(index, pos, t); break;
+        case 221: animation_221(index, pos, t); break;
+        case 222: animation_222(index, pos, t); break;
+        case 223: animation_223(index, pos, t); break;
+        case 224: animation_224(index, pos, t); break;
+        case 225: animation_225(index, pos, t); break;
+        case 226: animation_226(index, pos, t); break;
+        case 227: animation_227(index, pos, t); break;
     }
 }
 
