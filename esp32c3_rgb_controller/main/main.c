@@ -459,32 +459,47 @@ static void sound_init() {
     sound_output = tsgl_sound_newLedcOutput(PIN_SPEAKER);
 }
 
-static void sound_unselect() {
+static void sound_disable() {
     if (current_music_loaded) {
         tsgl_sound_free(&current_music);
         current_music_loaded = false;
     }
 }
 
-static void sound_select(const char* path) {
-    sound_unselect();
+static float music_list_volume_mul[] = {1.5, 1};
+
+static void sound_updateParameters() {
+    tsgl_sound_setVolume(&current_music, VOLUME * music_list_volume_mul[currentConfig.music_index]);
+}
+
+static void sound_enable() {
+    sound_disable();
+
+    char path[MAX_PATH_LEN];
+    tsgl_funcs_slnprintf(path, MAX_PATH_LEN, "/storage/music/%i.pcm", currentConfig.music_index);
 
     tsgl_sound_load_pcmEx(&current_music, SOUND_BUFFER_SIZE, 0, path, MUSIC_SAMPLERATE, 1, 1, PCM_FORMAT, USE_SOUND_DOUBLE_BUFFER);
     tsgl_sound_setLoop(&current_music, true);
     tsgl_sound_setOutputs(&current_music, &sound_output, 1, false);
-    tsgl_sound_setVolume(&current_music, VOLUME);
+    sound_updateParameters();
     tsgl_sound_play(&current_music);
 
     current_music_loaded = true;
 }
 
+static int _music_index = -1;
+
 static void sound_update() {
     if (currentConfig.music_enabled) {
-        sound_unselect();
+        if (currentConfig.music_index != _music_index) {
+            sound_enable();
+            _music_index = currentConfig.music_index;
+        } else {
+            sound_updateParameters();
+        }
     } else {
-        char path[MAX_PATH_LEN];
-        tsgl_funcs_slnprintf(path, MAX_PATH_LEN, "/storage/music/%i.pcm", currentConfig.music_index);
-        sound_select(path);
+        sound_disable();
+        _music_index = -1;
     }
 }
 
@@ -508,7 +523,7 @@ static void* callback_get_music_enable(void* user_ctx, char* content, size_t len
     bool enable = currentConfig.music_enabled;
     ESP_LOGI(TAG, "get music enable: %i", (int)enable);
     
-    char* ret = malloc(1);
+    uint8_t* ret = malloc(1);
     ret[0] = enable;
     *retsize = 1;
     return ret;
@@ -518,9 +533,9 @@ static void* callback_get_music_index(void* user_ctx, char* content, size_t len,
     uint8_t index = currentConfig.music_index;
     ESP_LOGI(TAG, "get music index: %i", (int)index);
     
-    char* ret = malloc(17);
-    itoa(index, ret, 10);
-    *retsize = strlen(ret);
+    uint8_t* ret = malloc(1);
+    ret[0] = index;
+    *retsize = 1;
     return ret;
 }
 
