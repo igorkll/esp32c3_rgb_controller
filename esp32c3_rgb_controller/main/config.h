@@ -3,7 +3,7 @@
 
 #define PIN_ENGINE 3
 #define PIN_LED 8
-#define PIN_SPEAKER 9
+#define PIN_SPEAKER 7
 
 #define ENGINE_ENABLED_LEVEL 0
 #define ENGINE_DISABLED_LEVEL 1
