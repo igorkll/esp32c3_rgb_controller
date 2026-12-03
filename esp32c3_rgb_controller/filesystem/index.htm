@@ -976,6 +976,15 @@
 
         </div>
 
+        <div class="container">
+            <div class="constsize-title">Volume</div>
+            <div class="slider-wrap">
+                <input type="range" min="0" max="255" value="0" class="slider" id="volume_slider">
+                <div class="slider-text" id="volume_text"></div>
+            </div>
+            <button id="volume_reset" class="button restart-icon"></button>
+        </div>
+
         <div class="big-button" id="device-settings">
             Device settings
         </div>
@@ -1754,6 +1763,9 @@
 
         const selectedMusic = create_music_select();
 
+        const volume_slider = document.getElementById("volume_slider");
+        bindSlider(volume_slider, 'volume_reset', 'volume_text', 127, sliderFormatByte, "set_music_volume", false);
+
         // --------------------- fetch data
 
         window.loadEnd = () => {
@@ -1762,7 +1774,7 @@
         };
 
         document.addEventListener('DOMContentLoaded', () => {
-            let fetchCounter = 15;
+            let fetchCounter = 16;
             const fetchEnd = () => {
                 fetchCounter = fetchCounter - 1;
                 if (fetchCounter <= 0) {
@@ -1856,6 +1868,11 @@
             fetchCallbackBinary("get_animation_reverse", data => {
                 const bytes = new Uint8Array(data);
                 animreverse.checked = bytes[0];
+                fetchEnd();
+            });
+
+            fetchCallback("get_music_volume", data => {
+                music_slider._setValue(parseInt(data));
                 fetchEnd();
             });
         });

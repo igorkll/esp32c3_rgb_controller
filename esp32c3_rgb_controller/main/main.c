@@ -26,6 +26,7 @@ static config_t defaultConfig = {
 
     .music_enabled = true,
     .music_index = 0,
+    .music_volume = 127,
 
     .global_animation_enabled = true
 };
@@ -477,10 +478,10 @@ static void sound_disable() {
     }
 }
 
-static float music_list_volume_mul[] = {1.5, 1};
+static float music_list_volume_mul[] = {2, 1};
 
 static void sound_updateParameters() {
-    tsgl_sound_setVolume(&current_music, VOLUME * music_list_volume_mul[currentConfig.music_index]);
+    tsgl_sound_setVolume(&current_music, VOLUME * music_list_volume_mul[currentConfig.music_index] * ((currentConfig.music_volume / 255.0) * 2.0));
 }
 
 static void sound_enable() {
@@ -546,6 +547,24 @@ static void* callback_get_music_index(void* user_ctx, char* content, size_t len,
     
     uint8_t* ret = malloc(1);
     ret[0] = index;
+    *retsize = 1;
+    return ret;
+}
+
+static void callback_set_music_volume(void* user_ctx, char* content, size_t len) {
+    uint8_t volume = content[0];
+    ESP_LOGI(TAG, "set music volume: %i", (int)volume);
+    currentConfig.music_volume = volume;
+    save_config();
+    sound_update();
+}
+
+static void* callback_get_music_volume(void* user_ctx, char* content, size_t len, size_t* retsize) {
+    uint8_t volume = currentConfig.music_volume;
+    ESP_LOGI(TAG, "get music volume: %i", (int)volume);
+    
+    uint8_t* ret = malloc(1);
+    ret[0] = volume;
     *retsize = 1;
     return ret;
 }
@@ -937,6 +956,9 @@ void app_main() {
     wifi_attachCallback_post("/set_music_index", callback_set_music_index, NULL);
     wifi_attachCallback_get_binary("/get_music_enable", callback_get_music_enable, NULL);
     wifi_attachCallback_get_binary("/get_music_index", callback_get_music_index, NULL);
+
+    wifi_attachCallback_post("/set_music_volume", callback_set_music_volume, NULL);
+    wifi_attachCallback_get_binary("/get_music_volume", callback_get_music_volume, NULL);
 
     sound_update();
 

@@ -61,6 +61,7 @@ typedef struct {
 
     bool music_enabled;
     uint8_t music_index;
+    uint8_t music_volume;
 } config_t;
 
 extern config_t currentConfig;
