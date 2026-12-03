@@ -605,7 +605,7 @@
             outline: 2px solid #ff3131;
         }
 
-        .fan-switch {
+        .engine-switch {
             appearance: none;
 
             width: 150px;
@@ -622,7 +622,7 @@
             margin: 0;
         }
 
-        .fan-switch::before {
+        .engine-switch::before {
             content: "";
 
             position: absolute;
@@ -645,13 +645,13 @@
             background-size: 22px 22px;
         }
 
-        .fan-switch.en-1,
-        .fan-switch.en-2 {
+        .engine-switch.en-1,
+        .engine-switch.en-2 {
             background: #4cafa0;
             outline: 2px solid #61ead3;
         }
 
-        .fan-switch.en-1::before {
+        .engine-switch.en-1::before {
             transform: translateX(calc(100px - 50px));
             outline: 2px solid #98ffee;
 
@@ -661,7 +661,7 @@
             background-size: 22px 22px;
         }
 
-        .fan-switch.en-2::before {
+        .engine-switch.en-2::before {
             transform: translateX(calc(150px - 50px));
             outline: 2px solid #98ffee;
 
@@ -992,31 +992,13 @@
         </div>
 
         <div class="container bluecontainer">
-            <div class="constsize-title">Fan</div>
+            <div class="constsize-title">Engine</div>
 
             <div class="filler">
                 <div class="filler-line bluecontainer-filler-line"></div>
             </div>
 
-            <input type="checkbox" id="fan-switch" class="fan-switch">
-        </div>
-
-        <div class="container">
-            <div class="constsize-title">Enabled</div>
-            <div class="slider-wrap">
-                <input type="range" min="1" max="300" value="0" class="slider" id="en_fan_slider">
-                <div class="slider-text" id="en_fan_text"></div>
-            </div>
-            <button id="en_fan_reset" class="button restart-icon"></button>
-        </div>
-
-        <div class="container">
-            <div class="constsize-title">Disabled</div>
-            <div class="slider-wrap">
-                <input type="range" min="1" max="300" value="0" class="slider" id="dis_fan_slider">
-                <div class="slider-text" id="dis_fan_text"></div>
-            </div>
-            <button id="dis_fan_reset" class="button restart-icon"></button>
+            <input type="checkbox" id="engine-switch" class="engine-switch">
         </div>
 
         <div class="big-button" id="device-settings">
@@ -1320,23 +1302,13 @@
         const light_slider = document.getElementById("light_slider");
         bindSlider(light_slider, 'light_reset', 'light_text', 64, sliderFormatByte, "set_light");
 
-        // --------------------- fan switch
+        // --------------------- engine switch
 
-        const fan_switch = document.getElementById("fan-switch");
+        const engine_switch = document.getElementById("engine-switch");
 
-        const setFanSwitchPosition = bindMultiSwitch(fan_switch, 3, (position) => {
-            send("set_fan", new Uint8Array([position]));
+        const setEngineSwitchPosition = bindMultiSwitch(engine_switch, 3, (position) => {
+            send("set_engine", new Uint8Array([position]));
         });
-
-        // --------------------- en_fan_slider
-
-        const en_fan_slider = document.getElementById("en_fan_slider");
-        bindSlider(en_fan_slider, 'en_fan_reset', 'en_fan_text', 10, sliderFormatString, "set_en_fan", true);
-
-        // --------------------- dis_fan_slider
-
-        const dis_fan_slider = document.getElementById("dis_fan_slider");
-        bindSlider(dis_fan_slider, 'dis_fan_reset', 'dis_fan_text', 30, sliderFormatString, "set_dis_fan", true);
 
         // --------------------- leds slider
 
@@ -1804,7 +1776,7 @@
         };
 
         document.addEventListener('DOMContentLoaded', () => {
-            let fetchCounter = 15;
+            let fetchCounter = 13;
             const fetchEnd = () => {
                 fetchCounter = fetchCounter - 1;
                 if (fetchCounter <= 0) {
@@ -1842,19 +1814,9 @@
                 fetchEnd();
             });
 
-            fetchCallbackBinary("get_fan", data => {
+            fetchCallbackBinary("get_engine", data => {
                 const bytes = new Uint8Array(data);
-                setFanSwitchPosition(bytes[0]);
-                fetchEnd();
-            });
-
-            fetchCallback("get_en_fan", data => {
-                en_fan_slider._setValue(parseInt(data));
-                fetchEnd();
-            });
-
-            fetchCallback("get_dis_fan", data => {
-                dis_fan_slider._setValue(parseInt(data));
+                setEngineSwitchPosition(bytes[0]);
                 fetchEnd();
             });
 

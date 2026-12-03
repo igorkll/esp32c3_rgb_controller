@@ -1,11 +1,12 @@
 #pragma once
 #include "ledstrip_consts.h"
 
-#define PIN_FAN 3
+#define PIN_ENGINE 3
 #define PIN_LED 8
+#define PIN_SPEAKER 9
 
-#define FAN_ENABLED_LEVEL 0
-#define FAN_DISABLED_LEVEL 1
+#define ENGINE_ENABLED_LEVEL 0
+#define ENGINE_DISABLED_LEVEL 1
 
 #define DEFAULT_LED_COUNT 16
 #define DEFAULT_LIGHT_LEVEL 64

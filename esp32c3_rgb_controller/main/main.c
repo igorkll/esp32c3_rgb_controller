@@ -1,6 +1,6 @@
 #include "main.h"
 #include "ledstrip.h"
-#include "fan.h"
+#include "engine.h"
 #include "wifi.h"
 #include "filesystem.h"
 #include "animations.h"
@@ -16,21 +16,17 @@ static const config_t defaultConfig = {
     .led_count = DEFAULT_LED_COUNT,
     .led_light = DEFAULT_LIGHT_LEVEL,
     .led_state = true,
-    .fan_state = Fan_state_off,
-    .separate_colors_enabled = true,
-
-    .en_fan_time = 10,
-    .dis_fan_time = 30,
+    .engine_state = Engine_state_on,
 
     .animation_speed = 500,
     .animation_light = 255,
     .animation_scale = 1000,
 
-    .primary_color = {0, 60, 0}
+    .primary_color = {0, 0, 0}
 };
 
 static SemaphoreHandle_t update_ledstrip_mutex = NULL;
-static SemaphoreHandle_t update_fan_mutex = NULL;
+static SemaphoreHandle_t update_engine_mutex = NULL;
 
 static void wait(float milliseconds) {
     uint32_t ticks = milliseconds / portTICK_PERIOD_MS;
@@ -161,128 +157,40 @@ static time_t time_ms() {
     return esp_timer_get_time() / 1000;
 }
 
-static int32_t old_en_fan_time = -1;
-static int32_t old_dis_fan_time = -1;
+static int32_t old_en_engine_time = -1;
+static int32_t old_dis_engine_time = -1;
 
-static TaskHandle_t fan_task_handle = NULL;
+static TaskHandle_t engine_task_handle = NULL;
 
-// ---------------------------------- fan control
+// ---------------------------------- engine control
 
-static void fan_task(void *pvParameters) {
-    xSemaphoreTake(update_fan_mutex, portMAX_DELAY);
-    uint16_t en_fan_time = currentConfig.en_fan_time;
-    uint16_t dis_fan_time = currentConfig.dis_fan_time;
-    xSemaphoreGive(update_fan_mutex);
+static void update_engine_state() {
+    ESP_LOGI(TAG, "update engine state");
 
-    while (true) {
-        fan_setState(true);
-        wait(en_fan_time * 1000);
-        fan_setState(false);
-        wait(dis_fan_time * 1000);
-    }
-}
-
-static void disable_fan_timer() {
-    ESP_LOGI(TAG, "disable_fan_timer");
-
-    old_en_fan_time = -1;
-    old_dis_fan_time = -1;
-
-    if (fan_task_handle) {
-        vTaskDelete(fan_task_handle);
-        fan_task_handle = NULL;
-    }
-}
-
-static void enable_fan_timer() {
-    if (fan_task_handle) disable_fan_timer();
-    ESP_LOGI(TAG, "enable_fan_timer");
-
-    xTaskCreate(
-        fan_task,
-        NULL,
-        4096,
-        NULL,
-        1,
-        &fan_task_handle
-    );
-}
-
-static void update_fan_state() {
-    ESP_LOGI(TAG, "update fan state");
-
-    switch (currentConfig.fan_state) {
-        case Fan_state_off:
-            ESP_LOGI(TAG, "update fan: off");
-            disable_fan_timer();
-            fan_setState(false);
+    switch (currentConfig.engine_state) {
+        case Engine_state_off:
+            ESP_LOGI(TAG, "update engine: off");
+            engine_setState(false);
             break;
 
-        case Fan_state_on:
-            ESP_LOGI(TAG, "update fan: on");
-            disable_fan_timer();
-            fan_setState(true);
-            break;
-
-        case Fan_state_timer:
-            ESP_LOGI(TAG, "update fan: timer");
-            if (currentConfig.en_fan_time != old_en_fan_time ||
-                currentConfig.dis_fan_time != old_dis_fan_time) {
-                enable_fan_timer();
-
-                old_en_fan_time = currentConfig.en_fan_time;
-                old_dis_fan_time = currentConfig.dis_fan_time;
-            }
+        case Engine_state_on:
+            ESP_LOGI(TAG, "update engine: on");
+            engine_setState(true);
             break;
     }
 }
 
-static void callback_set_fan(void* user_ctx, char* content, size_t len) {
-    currentConfig.fan_state = content[0];
+static void callback_set_engine(void* user_ctx, char* content, size_t len) {
+    currentConfig.engine_state = content[0];
     save_config();
-    update_fan_state();
+    update_engine_state();
 }
 
 
-static void* callback_get_fan(void* user_ctx, char* content, size_t len, size_t* retsize) {
+static void* callback_get_engine(void* user_ctx, char* content, size_t len, size_t* retsize) {
     *retsize = 1;
     uint8_t* ret = malloc(1);
-    ret[0] = currentConfig.fan_state;
-    return ret;
-}
-
-
-static void callback_set_en_fan_and_save(void* user_ctx, char* content, size_t len) {
-    xSemaphoreTake(update_fan_mutex, portMAX_DELAY);
-    currentConfig.en_fan_time = atoi_with_limit(content, len);
-    ESP_LOGI(TAG, "set en fan: %i", currentConfig.en_fan_time);
-    save_config();
-    xSemaphoreGive(update_fan_mutex);
-    update_fan_state();
-}
-
-static void callback_set_dis_fan_and_save(void* user_ctx, char* content, size_t len) {
-    xSemaphoreTake(update_fan_mutex, portMAX_DELAY);
-    currentConfig.dis_fan_time = atoi_with_limit(content, len);
-    ESP_LOGI(TAG, "set dis fan: %i", currentConfig.dis_fan_time);
-    save_config();
-    xSemaphoreGive(update_fan_mutex);
-    update_fan_state();
-}
-
-static void* callback_get_en_fan(void* user_ctx, char* content, size_t len, size_t* retsize) {
-    ESP_LOGI(TAG, "get en fan: %i", currentConfig.en_fan_time);
-    char* ret = malloc(17);
-    itoa(currentConfig.en_fan_time, ret, 10);
-    *retsize = strlen(ret);
-    return ret;
-}
-
-static void* callback_get_dis_fan(void* user_ctx, char* content, size_t len, size_t* retsize) {
-    ESP_LOGI(TAG, "get dis fan: %i", currentConfig.dis_fan_time);
-    char* ret = malloc(17);
-    itoa(currentConfig.dis_fan_time, ret, 10);
-    *retsize = strlen(ret);
+    ret[0] = currentConfig.engine_state;
     return ret;
 }
 
@@ -849,9 +757,9 @@ void app_main() {
         deadlock();
     }
 
-    update_fan_mutex = xSemaphoreCreateMutex();
-    if (update_fan_mutex == NULL) {
-        ESP_LOGE(TAG, "Failed to create update_fan_mutex");
+    update_engine_mutex = xSemaphoreCreateMutex();
+    if (update_engine_mutex == NULL) {
+        ESP_LOGE(TAG, "Failed to create update_engine_mutex");
         deadlock();
     }
 
@@ -866,8 +774,8 @@ void app_main() {
     update_ledstrip_state();
     update_animation_state();
 
-    fan_init();
-    update_fan_state();
+    engine_init();
+    update_engine_state();
 
     wifi_init();
     
@@ -881,8 +789,8 @@ void app_main() {
     wifi_attachCallback_post("/set_primary_color", set_primary_color, NULL);
     wifi_attachCallback_get_binary("/get_primary_color", callback_get_primary_color, NULL);
 
-    wifi_attachCallback_post("/set_fan", callback_set_fan, NULL);
-    wifi_attachCallback_get_binary("/get_fan", callback_get_fan, NULL);
+    wifi_attachCallback_post("/set_engine", callback_set_engine, NULL);
+    wifi_attachCallback_get_binary("/get_engine", callback_get_engine, NULL);
 
     wifi_attachCallback_post("/set_led_count_and_save", callback_set_led_count_and_save, NULL);
     wifi_attachCallback_get_binary("/get_led_count", callback_get_led_count, NULL);
@@ -901,10 +809,10 @@ void app_main() {
     wifi_attachCallback_post("/reset_animation_all", callback_reset_animation_all, NULL);
     wifi_attachCallback_get_binary("/get_animation_all", callback_get_animation_all, NULL);
 
-    wifi_attachCallback_post("/set_en_fan_and_save", callback_set_en_fan_and_save, NULL);
-    wifi_attachCallback_post("/set_dis_fan_and_save", callback_set_dis_fan_and_save, NULL);
-    wifi_attachCallback_get("/get_en_fan", callback_get_en_fan, NULL);
-    wifi_attachCallback_get("/get_dis_fan", callback_get_dis_fan, NULL);
+    wifi_attachCallback_post("/set_en_engine_and_save", callback_set_en_engine_and_save, NULL);
+    wifi_attachCallback_post("/set_dis_engine_and_save", callback_set_dis_engine_and_save, NULL);
+    wifi_attachCallback_get("/get_en_engine", callback_get_en_engine, NULL);
+    wifi_attachCallback_get("/get_dis_engine", callback_get_dis_engine, NULL);
 
     wifi_attachCallback_post("/change_ssid", callback_change_ssid, NULL);
     wifi_attachCallback_post("/change_password", callback_change_password, NULL);
