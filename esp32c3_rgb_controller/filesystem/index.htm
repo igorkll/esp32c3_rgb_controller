@@ -1552,8 +1552,6 @@
                 allEnabledModes.push(separate_element[0].selectedMode.selectedIndex);
             }
 
-            console.log(allEnabledModes, mostFrequent(allEnabledModes));
-
             const selectedMode = document.createElement("select");
             selectedMode.classList.add("round-select");
             selectedMode.classList.add("round-select-big");
@@ -1735,7 +1733,7 @@
 
             fetchCallbackBinary("get_engine", data => {
                 const bytes = new Uint8Array(data);
-                setEngineSwitchPosition(bytes[0]);
+                engine_switch.checked = bytes[0];
                 fetchEnd();
             });
 
