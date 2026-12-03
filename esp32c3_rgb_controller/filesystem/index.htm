@@ -972,6 +972,10 @@
             <input type="checkbox" id="music-switch" class="enable-switch switch-yellow">
         </div>
 
+        <div class="container" id="music-select-container">
+
+        </div>
+
         <div class="big-button" id="device-settings">
             Device settings
         </div>
@@ -1721,6 +1725,35 @@
             update_global_anim_control();
         };
 
+        // --------------------- music list
+
+        const music_list = [
+            "Rainbow",
+            "Rainbow Wave"
+        ];
+    
+        const music_select_container = document.getElementById("music-select-container");
+
+        const create_music_select = () => {
+            const selectedMusic = document.createElement("select");
+            selectedMusic.classList.add("round-select");
+            selectedMusic.classList.add("round-select-big");
+            selectedMusic.addEventListener("change", (event) => {
+                send("set_music_index", new Uint8Array([selectedMusic.selectedIndex]));
+            });
+
+            music_list.forEach(name => {
+                const option = document.createElement("option");
+                option.textContent = name;
+                selectedMusic.appendChild(option);
+            });
+
+            music_select_container.appendChild(selectedMusic);
+            return selectedMusic;
+        };
+
+        const selectedMusic = create_music_select();
+
         // --------------------- fetch data
 
         window.loadEnd = () => {
@@ -1776,6 +1809,12 @@
             fetchCallbackBinary("get_music_enable", data => {
                 const bytes = new Uint8Array(data);
                 music_switch.checked = bytes[0];
+                fetchEnd();
+            });
+
+            fetchCallbackBinary("get_music_index", data => {
+                const bytes = new Uint8Array(data);
+                selectedMusic.selectedIndex = bytes[0];
                 fetchEnd();
             });
 
