@@ -157,11 +157,6 @@ static time_t time_ms() {
     return esp_timer_get_time() / 1000;
 }
 
-static int32_t old_en_engine_time = -1;
-static int32_t old_dis_engine_time = -1;
-
-static TaskHandle_t engine_task_handle = NULL;
-
 // ---------------------------------- engine control
 
 static void update_engine_state() {
@@ -808,11 +803,6 @@ void app_main() {
     wifi_attachCallback_post("/set_animation_mode", callback_set_animation_mode, NULL);
     wifi_attachCallback_post("/reset_animation_all", callback_reset_animation_all, NULL);
     wifi_attachCallback_get_binary("/get_animation_all", callback_get_animation_all, NULL);
-
-    wifi_attachCallback_post("/set_en_engine_and_save", callback_set_en_engine_and_save, NULL);
-    wifi_attachCallback_post("/set_dis_engine_and_save", callback_set_dis_engine_and_save, NULL);
-    wifi_attachCallback_get("/get_en_engine", callback_get_en_engine, NULL);
-    wifi_attachCallback_get("/get_dis_engine", callback_get_dis_engine, NULL);
 
     wifi_attachCallback_post("/change_ssid", callback_change_ssid, NULL);
     wifi_attachCallback_post("/change_password", callback_change_password, NULL);
