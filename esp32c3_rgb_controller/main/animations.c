@@ -666,6 +666,708 @@ static void animation_24(size_t i, float pos, double t) {
 }
 
 // --------------------------------------------------
+// 25. Candlelight
+// --------------------------------------------------
+
+static void animation_25(size_t i, float pos, double t) {
+    int candle = (int)floorf(pos / 5.0f);
+
+    double q = t * 0.18 + candle * 2.73;
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)candle * 73856093u ^
+        (uint32_t)slot * 19349663u
+    );
+
+    float a = hash01(seed);
+    float b = hash01(seed + 1u);
+    float smooth = phase * phase * (3.0f - 2.0f * phase);
+    float flicker = a + (b - a) * smooth;
+
+    float local = mod_positive(pos, 5.0f);
+    float brightness = 0.48f + flicker * 0.42f;
+
+    if (local < 0.65f)
+        brightness += 0.1f;
+
+    set_led(i, 24.0f + flicker * 9.0f, 210, brightness);
+}
+
+// --------------------------------------------------
+// 26. Holly Garland
+// --------------------------------------------------
+
+static void animation_26(size_t i, float pos, double t) {
+    int branch = (int)floorf(pos / 8.0f);
+    float local = mod_positive(pos, 8.0f);
+
+    float pulse = 0.82f +
+        wave(t * 0.035 + branch * 0.4) * 0.16f;
+
+    if (local < 1.7f || local >= 6.3f) {
+        set_led(i, 92, 245, pulse);
+    } else if (local > 2.5f && local < 5.5f) {
+        float berry = 0.78f +
+            wave(t * 0.08 + branch * 1.7) * 0.2f;
+
+        set_led(i, 0, 255, berry);
+    } else {
+        set_led(i, 36, 180, 0.85f);
+    }
+}
+
+// --------------------------------------------------
+// 27. Crystal Icicles
+// --------------------------------------------------
+
+static void animation_27(size_t i, float pos, double t) {
+    int icicle = (int)floorf(pos / 12.0f);
+    float local = mod_positive(pos, 12.0f);
+
+    float length = 3.0f +
+        wave(t * 0.045 + icicle * 0.83) * 2.4f;
+
+    float brightness = 0.015f;
+
+    if (local <= length) {
+        float depth = 1.0f - local / length;
+
+        brightness = 0.12f + depth * 0.42f;
+        brightness += expf(-fabsf(local - length) * 2.4f) * 0.42f;
+    }
+
+    set_led(
+        i,
+        145.0f + wave(t * 0.025 + icicle) * 12.0f,
+        65,
+        brightness
+    );
+}
+
+// --------------------------------------------------
+// 28. Gift Boxes
+// --------------------------------------------------
+
+static void animation_28(size_t i, float pos, double t) {
+    int gift = (int)floorf(pos / 12.0f);
+    float local = mod_positive(pos, 12.0f);
+
+    int color = (gift % 4 + 4) % 4;
+
+    float hue = 0;
+
+    switch (color) {
+        case 0: hue = 0;   break;
+        case 1: hue = 85;  break;
+        case 2: hue = 155; break;
+        default: hue = 205; break;
+    }
+
+    float shimmer = 0.88f +
+        wave(t * 0.045 + gift * 0.7) * 0.1f;
+
+    if (local < 0.7f || local > 11.3f) {
+        set_led(i, 42, 210, 0.65f);
+    } else if (fabsf(local - 6.0f) < 0.85f) {
+        set_led(i, 42, 255, 1.0f);
+    } else if (fabsf(local - 3.0f) < 0.65f ||
+               fabsf(local - 9.0f) < 0.65f) {
+        set_led(i, 45, 80, 1.0f);
+    } else {
+        set_led(i, hue, 240, shimmer);
+    }
+}
+
+// --------------------------------------------------
+// 29. Mini Christmas Trees
+// --------------------------------------------------
+
+static void animation_29(size_t i, float pos, double t) {
+    int tree = (int)floorf(pos / 14.0f);
+    float local = mod_positive(pos, 14.0f);
+
+    if (local < 1.0f) {
+        float star = 0.85f +
+            wave(t * 0.1 + tree) * 0.15f;
+
+        set_led(i, 42, 15, star);
+        return;
+    }
+
+    if (local > 11.5f) {
+        set_led(i, 22, 210, 0.35f);
+        return;
+    }
+
+    int branch = (int)floorf(local);
+
+    if ((branch + tree * 3) % 5 == 0) {
+        switch ((branch + tree) % 3) {
+            case 0: set_led(i, 0, 255, 1.0f);   break;
+            case 1: set_led(i, 42, 255, 1.0f);  break;
+            default: set_led(i, 155, 255, 1.0f); break;
+        }
+    } else {
+        float brightness = 0.48f +
+            wave(t * 0.035 + branch * 0.3f + tree) * 0.18f;
+
+        set_led(i, 91, 255, brightness);
+    }
+}
+
+// --------------------------------------------------
+// 30. Golden Bells
+// --------------------------------------------------
+
+static void animation_30(size_t i, float pos, double t) {
+    int bell = (int)floorf(pos / 9.0f);
+    float local = mod_positive(pos, 9.0f);
+
+    float phase = mod_positive(
+        t * 0.12 + bell * 0.23,
+        1.0f
+    );
+
+    float ring = expf(-phase * 6.0f);
+    float shape = 1.0f - fabsf(local - 4.5f) / 4.5f;
+
+    if (shape < 0.0f)
+        shape = 0.0f;
+
+    float brightness = (0.18f + ring * 0.82f) *
+        (0.4f + shape * 0.6f);
+
+    set_led(i, 36, 240, brightness);
+}
+
+// --------------------------------------------------
+// 31. Stained Glass
+// --------------------------------------------------
+
+static void animation_31(size_t i, float pos, double t) {
+    int panel = (int)floorf(pos / 4.0f);
+    float local = mod_positive(pos, 4.0f);
+
+    float hue;
+
+    switch ((panel % 6 + 6) % 6) {
+        case 0: hue = 0;   break;
+        case 1: hue = 155; break;
+        case 2: hue = 85;  break;
+        case 3: hue = 42;  break;
+        case 4: hue = 190; break;
+        default: hue = 220; break;
+    }
+
+    float facet = local < 1.0f || local > 3.0f
+        ? 0.55f
+        : 1.0f;
+
+    float brightness = facet *
+        (0.55f + wave(t * 0.025 + panel * 0.31) * 0.2f);
+
+    set_led(i, hue, 245, brightness);
+}
+
+// --------------------------------------------------
+// 32. Poinsettia
+// --------------------------------------------------
+
+static void animation_32(size_t i, float pos, double t) {
+    int flower = (int)floorf(pos / 12.0f);
+    float local = mod_positive(pos, 12.0f);
+
+    float pulse = 0.85f +
+        wave(t * 0.045 + flower * 0.8f) * 0.15f;
+
+    if (local < 1.5f || local > 10.5f) {
+        set_led(i, 91, 255, 0.65f);
+    } else if (local < 4.5f || local > 7.5f) {
+        set_led(i, 0, 255, pulse);
+    } else {
+        set_led(i, 42, 200, 1.0f);
+    }
+}
+
+// --------------------------------------------------
+// 33. Glass Baubles
+// --------------------------------------------------
+
+static void animation_33(size_t i, float pos, double t) {
+    int ball = (int)floorf(pos / 10.0f);
+    float local = mod_positive(pos, 10.0f);
+
+    float hue;
+
+    switch ((ball % 4 + 4) % 4) {
+        case 0: hue = 0;   break;
+        case 1: hue = 42;  break;
+        case 2: hue = 85;  break;
+        default: hue = 155; break;
+    }
+
+    if (local < 1.0f || local > 9.0f) {
+        set_led(i, 42, 220, 0.9f);
+        return;
+    }
+
+    float sphere = 1.0f - fabsf(local - 5.0f) / 4.0f;
+
+    float brightness = 0.25f + sphere * 0.7f;
+    brightness *= 0.92f + wave(t * 0.025 + ball) * 0.08f;
+
+    if (fabsf(local - 3.0f) < 0.55f) {
+        set_led(i, 0, 0, 1.0f);
+    } else {
+        set_led(i, hue, 240, brightness);
+    }
+}
+
+// --------------------------------------------------
+// 34. Festive Lanterns
+// --------------------------------------------------
+
+static void animation_34(size_t i, float pos, double t) {
+    int lantern = (int)floorf(pos / 12.0f);
+    float local = mod_positive(pos, 12.0f);
+
+    if (local < 1.5f || local > 10.5f) {
+        set_led(i, 38, 255, 0.8f);
+        return;
+    }
+
+    float center = 1.0f -
+        fabsf(local - 6.0f) / 4.5f;
+
+    float brightness = 0.35f + center * 0.45f;
+    brightness += wave(t * 0.055 + lantern * 0.9f) * 0.15f;
+
+    set_led(i, 34, 135, brightness);
+}
+
+// --------------------------------------------------
+// 35. Christmas Village
+// --------------------------------------------------
+
+static void animation_35(size_t i, float pos, double t) {
+    int house = (int)floorf(pos / 18.0f);
+    float local = mod_positive(pos, 18.0f);
+
+    float wallHue = (house % 2) ? 0.0f : 165.0f;
+
+    if (local < 2.0f) {
+        set_led(i, 0, 255, 0.22f);
+    } else if ((local >= 3.5f && local < 5.5f) ||
+               (local >= 12.0f && local < 14.0f)) {
+        set_led(i, 0, 20, 0.85f);
+    } else if (local >= 5.5f && local < 12.0f) {
+        int window = (int)floorf(local);
+
+        if (window == 7 || window == 10) {
+            float light = 0.8f +
+                wave(t * 0.045 + house + window) * 0.2f;
+
+            set_led(i, 35, 100, light);
+        } else {
+            set_led(i, wallHue, 230, 0.65f);
+        }
+    } else {
+        set_led(i, 155, 35, 0.3f);
+    }
+}
+
+// --------------------------------------------------
+// 36. Nutcracker Parade
+// --------------------------------------------------
+
+static void animation_36(size_t i, float pos, double t) {
+    int soldier = (int)floorf(pos / 14.0f);
+    float local = mod_positive(pos, 14.0f);
+
+    float uniformHue = (soldier % 2) ? 165.0f : 0.0f;
+
+    if (local < 2.0f) {
+        set_led(i, uniformHue, 255, 0.9f);
+    } else if (local < 4.0f) {
+        set_led(i, 25, 80, 0.85f);
+    } else if (local < 5.0f) {
+        set_led(i, 0, 0, 0.75f);
+    } else if (local < 10.0f) {
+        set_led(i, uniformHue, 255, 0.8f);
+    } else if (local < 12.0f) {
+        set_led(i, 42, 255, 1.0f);
+    } else {
+        set_led(i, 20, 200, 0.25f);
+    }
+}
+
+// --------------------------------------------------
+// 37. Stocking Line
+// --------------------------------------------------
+
+static void animation_37(size_t i, float pos, double t) {
+    int stocking = (int)floorf(pos / 12.0f);
+    float local = mod_positive(pos, 12.0f);
+
+    float hue = (stocking % 2) ? 85.0f : 0.0f;
+
+    if (local < 1.7f) {
+        set_led(i, 0, 0, 1.0f);
+    } else if (local > 7.0f && local < 10.0f) {
+        set_led(i, 42, 255, 0.95f);
+    } else {
+        float brightness = 0.75f +
+            wave(t * 0.035 + stocking) * 0.2f;
+
+        set_led(i, hue, 255, brightness);
+    }
+}
+
+// --------------------------------------------------
+// 38. Reindeer Parade
+// --------------------------------------------------
+
+static void animation_38(size_t i, float pos, double t) {
+    int deer = (int)floorf(pos / 16.0f);
+    float local = mod_positive(pos, 16.0f);
+
+    if (local < 3.0f) {
+        set_led(i, 32, 180, 0.95f);
+    } else if (local < 5.0f) {
+        set_led(i, 22, 220, 0.75f);
+    } else if (local < 6.0f) {
+        float nose = 0.8f +
+            wave(t * 0.12 + deer) * 0.2f;
+
+        set_led(i, 0, 255, nose);
+    } else if (local < 12.0f) {
+        set_led(i, 20, 210, 0.7f);
+    } else {
+        set_led(i, 22, 230, 0.28f);
+    }
+}
+
+// --------------------------------------------------
+// 39. Snowflake Lace
+// --------------------------------------------------
+
+static void animation_39(size_t i, float pos, double t) {
+    float local = mod_positive(pos, 12.0f);
+
+    int p = (int)floorf(local);
+
+    int distance = p <= 5
+        ? p
+        : 11 - p;
+
+    float brightness;
+
+    if (distance == 0) {
+        brightness = 1.0f;
+    } else if (distance == 2 || distance == 4) {
+        brightness = 0.85f;
+    } else {
+        brightness = 0.16f;
+    }
+
+    brightness *= 0.9f +
+        wave(t * 0.025) * 0.1f;
+
+    set_led(i, 155, 35, brightness);
+}
+
+// --------------------------------------------------
+// 40. Firework Finale
+// --------------------------------------------------
+
+static void animation_40(size_t i, float pos, double t) {
+    int shell = (int)floorf(pos / 16.0f);
+    float local = mod_positive(pos, 16.0f);
+
+    double q = t * 0.12 + shell * 0.29;
+
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)shell * 92821u ^
+        (uint32_t)slot * 68917u
+    );
+
+    float active = hash01(seed) > 0.42f;
+
+    float center = 2.0f + hash01(seed + 1u) * 12.0f;
+    float radius = phase * 8.0f;
+
+    float distance = fabsf(fabsf(local - center) - radius);
+
+    float burst = expf(-distance * 1.35f) *
+        (1.0f - phase);
+
+    float hue = hash01(seed + 2u) * 255.0f;
+
+    float brightness = 0.015f +
+        active * burst * 0.98f;
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
+// 41. Velvet Bows
+// --------------------------------------------------
+
+static void animation_41(size_t i, float pos, double t) {
+    int bow = (int)floorf(pos / 12.0f);
+    float local = mod_positive(pos, 12.0f);
+
+    float shine = 0.8f +
+        wave(t * 0.035 + bow * 0.7f) * 0.2f;
+
+    if ((local >= 2.0f && local < 4.5f) ||
+        (local >= 7.5f && local < 10.0f)) {
+        set_led(i, 0, 255, shine);
+    } else if (local >= 4.5f && local < 7.5f) {
+        set_led(i, 42, 255, 1.0f);
+    } else {
+        set_led(i, 0, 255, 0.5f);
+    }
+}
+
+// --------------------------------------------------
+// 42. Gumdrop Candies
+// --------------------------------------------------
+
+static void animation_42(size_t i, float pos, double t) {
+    int candy = (int)floorf(pos / 6.0f);
+    float local = mod_positive(pos, 6.0f);
+
+    float hue;
+
+    switch ((candy % 5 + 5) % 5) {
+        case 0: hue = 0;   break;
+        case 1: hue = 85;  break;
+        case 2: hue = 35;  break;
+        case 3: hue = 155; break;
+        default: hue = 205; break;
+    }
+
+    float shape = 1.0f -
+        fabsf(local - 3.0f) / 3.0f;
+
+    float brightness = 0.3f + shape * 0.65f;
+    brightness *= 0.92f +
+        wave(t * 0.025 + candy) * 0.08f;
+
+    if (fabsf(local - 2.0f) < 0.45f) {
+        set_led(i, 0, 0, 1.0f);
+    } else {
+        set_led(i, hue, 230, brightness);
+    }
+}
+
+// --------------------------------------------------
+// 43. Christmas Express
+// --------------------------------------------------
+
+static void animation_43(size_t i, float pos, double t) {
+    float movement = pos + (float)(t * 0.35);
+    int train = (int)floorf(movement / 20.0f);
+    float local = mod_positive(movement, 20.0f);
+
+    if (local < 1.0f) {
+        set_led(i, 42, 0, 1.0f);
+    } else if (local < 4.0f) {
+        set_led(i, 0, 255, 0.85f);
+    } else if (local < 10.0f) {
+        set_led(i, 0, 230, 0.7f);
+    } else if (local < 12.0f) {
+        set_led(i, 42, 255, 0.9f);
+    } else if (local < 18.0f) {
+        float window = (local < 14.0f || local > 16.0f)
+            ? 0.95f
+            : 0.45f;
+
+        set_led(i, 85, 230, window);
+    } else {
+        float wheel = wave(t * 0.25 + train);
+        set_led(i, 22, 220, 0.15f + wheel * 0.35f);
+    }
+}
+
+// --------------------------------------------------
+// 44. Gingerbread Men
+// --------------------------------------------------
+
+static void animation_44(size_t i, float pos, double t) {
+    int cookie = (int)floorf(pos / 12.0f);
+    float local = mod_positive(pos, 12.0f);
+
+    if (local < 1.0f || local > 10.5f) {
+        set_led(i, 30, 190, 0.4f);
+    } else if (fabsf(local - 3.0f) < 0.5f ||
+               fabsf(local - 8.0f) < 0.5f) {
+        set_led(i, 0, 0, 1.0f);
+    } else if (fabsf(local - 5.5f) < 0.7f) {
+        set_led(i, (cookie % 2) ? 85 : 0, 255, 1.0f);
+    } else if (local < 9.5f) {
+        set_led(i, 25, 220, 0.8f);
+    } else {
+        set_led(i, 0, 0, 0.9f);
+    }
+}
+
+// --------------------------------------------------
+// 45. Ice Palace
+// --------------------------------------------------
+
+static void animation_45(size_t i, float pos, double t) {
+    int tower = (int)floorf(pos / 16.0f);
+    float local = mod_positive(pos, 16.0f);
+
+    int point = (int)floorf(local);
+
+    if (point % 4 == 0) {
+        float crystal = 0.8f +
+            wave(t * 0.035 + tower * 0.8f) * 0.2f;
+
+        set_led(i, 150, 25, crystal);
+    } else if (point == 5 || point == 11) {
+        set_led(i, 42, 180, 1.0f);
+    } else {
+        set_led(i, 155, 80, 0.4f + (point % 3) * 0.15f);
+    }
+}
+
+// --------------------------------------------------
+// 46. Golden Tinsel
+// --------------------------------------------------
+
+static void animation_46(size_t i, float pos, double t) {
+    int strand = (int)floorf(pos / 2.0f);
+
+    uint32_t seed = hash32(
+        (uint32_t)strand * 92821u +
+        68917u
+    );
+
+    float reflection = 0.45f +
+        hash01(seed) * 0.55f;
+
+    float shimmer = 0.85f +
+        wave(t * 0.055 + strand * 0.71f) * 0.15f;
+
+    float brightness = reflection * shimmer;
+
+    if (strand % 3 == 0) {
+        set_led(i, 0, 0, brightness);
+    } else {
+        set_led(i, 38, 235, brightness);
+    }
+}
+
+// --------------------------------------------------
+// 47. Advent Candles
+// --------------------------------------------------
+
+static void animation_47(size_t i, float pos, double t) {
+    int candle = (int)floorf(pos / 6.0f);
+    float local = mod_positive(pos, 6.0f);
+
+    float hue = (candle % 4 == 3) ? 235.0f : 190.0f;
+
+    if (local < 4.5f) {
+        set_led(i, hue, 220, 0.65f);
+        return;
+    }
+
+    double q = t * 0.17 + candle * 2.31;
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)candle * 73856093u ^
+        (uint32_t)slot * 19349663u
+    );
+
+    float a = hash01(seed);
+    float b = hash01(seed + 1u);
+    float smooth = phase * phase * (3.0f - 2.0f * phase);
+
+    float flame = a + (b - a) * smooth;
+
+    set_led(
+        i,
+        25.0f + flame * 10.0f,
+        180,
+        0.65f + flame * 0.35f
+    );
+}
+
+// --------------------------------------------------
+// 48. Midnight Chimes
+// --------------------------------------------------
+
+static void animation_48(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 4.0f);
+
+    float phase = mod_positive(
+        t * 0.12 + group * 0.25,
+        1.0f
+    );
+
+    float chime = expf(-phase * 5.0f);
+
+    float hue;
+
+    switch ((group % 4 + 4) % 4) {
+        case 0: hue = 42;  break;
+        case 1: hue = 155; break;
+        case 2: hue = 0;   break;
+        default: hue = 85; break;
+    }
+
+    float brightness = 0.08f + chime * 0.92f;
+
+    set_led(i, hue, 240, brightness);
+}
+
+// --------------------------------------------------
+// 49. Snow Globe
+// --------------------------------------------------
+
+static void animation_49(size_t i, float pos, double t) {
+    int globe = (int)floorf(pos / 18.0f);
+    float local = mod_positive(pos, 18.0f);
+
+    if (local >= 15.0f) {
+        set_led(i, 42, 240, 0.55f);
+        return;
+    }
+
+    if (local < 2.0f || local > 13.0f) {
+        set_led(i, 150, 70, 0.9f);
+        return;
+    }
+
+    if (local >= 6.0f && local <= 9.0f) {
+        set_led(i, 91, 255, 0.55f);
+        return;
+    }
+
+    if (local == 4.0f || local == 11.0f) {
+        set_led(i, 0, 0, 0.95f);
+        return;
+    }
+
+    float glow = 0.18f +
+        wave(t * 0.035 + globe * 0.6f) * 0.12f;
+
+    set_led(i, 155, 90, glow);
+}
+
+// --------------------------------------------------
 // Animation dispatcher
 // --------------------------------------------------
 
@@ -701,6 +1403,32 @@ static void animation_led(
         case 22: animation_22(index, pos, t); break;
         case 23: animation_23(index, pos, t); break;
         case 24: animation_24(index, pos, t); break;
+        
+        case 25: animation_25(index, pos, t); break;
+        case 26: animation_26(index, pos, t); break;
+        case 27: animation_27(index, pos, t); break;
+        case 28: animation_28(index, pos, t); break;
+        case 29: animation_29(index, pos, t); break;
+        case 30: animation_30(index, pos, t); break;
+        case 31: animation_31(index, pos, t); break;
+        case 32: animation_32(index, pos, t); break;
+        case 33: animation_33(index, pos, t); break;
+        case 34: animation_34(index, pos, t); break;
+        case 35: animation_35(index, pos, t); break;
+        case 36: animation_36(index, pos, t); break;
+        case 37: animation_37(index, pos, t); break;
+        case 38: animation_38(index, pos, t); break;
+        case 39: animation_39(index, pos, t); break;
+        case 40: animation_40(index, pos, t); break;
+        case 41: animation_41(index, pos, t); break;
+        case 42: animation_42(index, pos, t); break;
+        case 43: animation_43(index, pos, t); break;
+        case 44: animation_44(index, pos, t); break;
+        case 45: animation_45(index, pos, t); break;
+        case 46: animation_46(index, pos, t); break;
+        case 47: animation_47(index, pos, t); break;
+        case 48: animation_48(index, pos, t); break;
+        case 49: animation_49(index, pos, t); break;
     }
 }
 
