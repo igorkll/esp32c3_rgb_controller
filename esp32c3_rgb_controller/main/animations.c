@@ -3684,6 +3684,168 @@ static void animation_124(size_t i, float pos, double t) {
 }
 
 // --------------------------------------------------
+// 125-166. Fixed Two Color Pairs
+// --------------------------------------------------
+
+static const uint8_t animation_pair_colors[42][4] = {
+    // Red-Green
+    {0, 1, 1, 0},
+    {0, 1, 2, 0},
+    {0, 1, 3, 0},
+    {0, 1, 1, 2},
+    {0, 1, 1, 3},
+    {0, 1, 2, 3},
+    {0, 1, 3, 2},
+
+    // Red-Blue
+    {0, 2, 2, 0},
+    {0, 2, 1, 0},
+    {0, 2, 3, 0},
+    {0, 2, 2, 1},
+    {0, 2, 2, 3},
+    {0, 2, 1, 3},
+    {0, 2, 3, 1},
+
+    // Red-Yellow
+    {0, 3, 3, 0},
+    {0, 3, 1, 0},
+    {0, 3, 2, 0},
+    {0, 3, 3, 1},
+    {0, 3, 3, 2},
+    {0, 3, 1, 2},
+    {0, 3, 2, 1},
+
+    // Green-Blue
+    {1, 2, 2, 1},
+    {1, 2, 0, 1},
+    {1, 2, 3, 1},
+    {1, 2, 2, 0},
+    {1, 2, 2, 3},
+    {1, 2, 0, 3},
+    {1, 2, 3, 0},
+
+    // Green-Yellow
+    {1, 3, 3, 1},
+    {1, 3, 0, 1},
+    {1, 3, 2, 1},
+    {1, 3, 3, 0},
+    {1, 3, 3, 2},
+    {1, 3, 0, 2},
+    {1, 3, 2, 0},
+
+    // Blue-Yellow
+    {2, 3, 3, 2},
+    {2, 3, 0, 2},
+    {2, 3, 1, 2},
+    {2, 3, 3, 0},
+    {2, 3, 3, 1},
+    {2, 3, 0, 1},
+    {2, 3, 1, 0}
+};
+
+// --------------------------------------------------
+// Color pair animation engine
+// --------------------------------------------------
+
+// --------------------------------------------------
+// 125-166. Fixed Bulbs With Smooth Color Transition
+// --------------------------------------------------
+
+static void animation_color_pair(
+    size_t i,
+    double t,
+    unsigned mode
+) {
+    static const float hues[4] = {
+        0.0f,    // Red
+        85.0f,   // Green
+        170.0f,  // Blue
+        42.0f    // Yellow
+    };
+
+    if (mode >= 42)
+        return;
+
+    // Actual physical LED position.
+    size_t physical = process_led_index(i);
+
+    // Scale affects spacing between physical bulbs.
+    float unit = get_scale();
+
+    // Different effects have different bulb spacing.
+    // Default scale = 1000:
+    // 5, 6, 7 or 8 LEDs between bulb centers.
+    float desired_spacing = 5.0f + (float)(mode % 4u);
+
+    unsigned spacing = (unsigned)lroundf(
+        desired_spacing / unit
+    );
+
+    if (spacing < 1)
+        spacing = 1;
+
+    // Every effect has its own fixed starting position.
+    unsigned offset = (
+        mode * 3u + mode / 4u
+    ) % spacing;
+
+    // LEDs before the first bulb remain dark.
+    if (physical < offset) {
+        set_led(i, 0, 0, 0.0f);
+        return;
+    }
+
+    unsigned distance = (unsigned)physical - offset;
+
+    // Only one physical LED represents one bulb.
+    // All LEDs between bulbs remain completely dark.
+    if (distance % spacing != 0) {
+        set_led(i, 0, 0, 0.0f);
+        return;
+    }
+
+    // Number of the actual bulb.
+    unsigned bulb = distance / spacing;
+
+    // Even and odd bulbs have separate palettes.
+    unsigned color_offset = (bulb & 1u) ? 2u : 0u;
+
+    float hueA = hues[
+        animation_pair_colors[mode][color_offset]
+    ];
+
+    float hueB = hues[
+        animation_pair_colors[mode][color_offset + 1u]
+    ];
+
+    // Different animation speeds for different modes.
+    float frequency = 0.012f +
+        (float)(mode % 7u) * 0.002f;
+
+    // Independent animation phase for each bulb.
+    float phase = mod_positive(
+        t * frequency,
+        1.0f
+    );
+
+    // Switch color exactly at minimum brightness.
+    // No intermediate colors.
+    float hue = phase < 0.5f ? hueA : hueB;
+
+    // Fade down to almost zero at phase 0.5 and 1.0.
+    // Brightness peaks at phase 0.25 and 0.75.
+    float fade = fabsf(sinf(PI2 * phase));
+
+    // Smooth fade curve.
+    fade = powf(fade, 1.6f);
+
+    // Keep a tiny residual glow.
+    float brightness = 0.015f + fade * 0.985f;
+
+    set_led(i, hue, 255, brightness);
+}
+
+// --------------------------------------------------
 // Animation dispatcher
 // --------------------------------------------------
 
@@ -3823,6 +3985,54 @@ static void animation_led(
         case 122: animation_122(index, pos, t); break;
         case 123: animation_123(index, pos, t); break;
         case 124: animation_124(index, pos, t); break;
+
+        case 125: animation_color_pair(index, t, 0); break;
+        case 126: animation_color_pair(index, t, 1); break;
+        case 127: animation_color_pair(index, t, 2); break;
+        case 128: animation_color_pair(index, t, 3); break;
+        case 129: animation_color_pair(index, t, 4); break;
+        case 130: animation_color_pair(index, t, 5); break;
+        case 131: animation_color_pair(index, t, 6); break;
+
+        case 132: animation_color_pair(index, t, 7); break;
+        case 133: animation_color_pair(index, t, 8); break;
+        case 134: animation_color_pair(index, t, 9); break;
+        case 135: animation_color_pair(index, t, 10); break;
+        case 136: animation_color_pair(index, t, 11); break;
+        case 137: animation_color_pair(index, t, 12); break;
+        case 138: animation_color_pair(index, t, 13); break;
+
+        case 139: animation_color_pair(index, t, 14); break;
+        case 140: animation_color_pair(index, t, 15); break;
+        case 141: animation_color_pair(index, t, 16); break;
+        case 142: animation_color_pair(index, t, 17); break;
+        case 143: animation_color_pair(index, t, 18); break;
+        case 144: animation_color_pair(index, t, 19); break;
+        case 145: animation_color_pair(index, t, 20); break;
+
+        case 146: animation_color_pair(index, t, 21); break;
+        case 147: animation_color_pair(index, t, 22); break;
+        case 148: animation_color_pair(index, t, 23); break;
+        case 149: animation_color_pair(index, t, 24); break;
+        case 150: animation_color_pair(index, t, 25); break;
+        case 151: animation_color_pair(index, t, 26); break;
+        case 152: animation_color_pair(index, t, 27); break;
+
+        case 153: animation_color_pair(index, t, 28); break;
+        case 154: animation_color_pair(index, t, 29); break;
+        case 155: animation_color_pair(index, t, 30); break;
+        case 156: animation_color_pair(index, t, 31); break;
+        case 157: animation_color_pair(index, t, 32); break;
+        case 158: animation_color_pair(index, t, 33); break;
+        case 159: animation_color_pair(index, t, 34); break;
+
+        case 160: animation_color_pair(index, t, 35); break;
+        case 161: animation_color_pair(index, t, 36); break;
+        case 162: animation_color_pair(index, t, 37); break;
+        case 163: animation_color_pair(index, t, 38); break;
+        case 164: animation_color_pair(index, t, 39); break;
+        case 165: animation_color_pair(index, t, 40); break;
+        case 166: animation_color_pair(index, t, 41); break;
     }
 }
 
