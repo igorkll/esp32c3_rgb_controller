@@ -12,7 +12,7 @@ static nvs_handle_t nvs;
 
 static const char* config_path = "/storage/config";
 
-static const config_t defaultConfig = {
+static config_t defaultConfig = {
     .led_count = DEFAULT_LED_COUNT,
     .led_light = DEFAULT_LIGHT_LEVEL,
     .led_state = true,
@@ -23,10 +23,11 @@ static const config_t defaultConfig = {
     .animation_scale = 1000,
 
     .primary_color = {0, 0, 0},
-    .
 
     .music_enabled = true,
-    .music_index = 0
+    .music_index = 0,
+
+    .global_animation_enabled = true
 };
 
 static SemaphoreHandle_t update_ledstrip_mutex = NULL;
@@ -131,6 +132,12 @@ static void load_config() {
         ESP_LOGI(TAG, "config loaded!");
     } else {
         memset(&currentConfig, 0, sizeof(config_t));
+
+        for (size_t i = 0; i < DEFAULT_LED_COUNT; i++) {
+            defaultConfig.animation_mode[i] = 7;
+            defaultConfig.animation_enabled[i] = true;
+        }
+
         memcpy(&currentConfig, &defaultConfig, sizeof(config_t));
         set_wifi_ssid(WIFI_NAME);
         set_wifi_passwd(WIFI_PASSWORD);
@@ -930,6 +937,8 @@ void app_main() {
     wifi_attachCallback_post("/set_music_index", callback_set_music_index, NULL);
     wifi_attachCallback_get_binary("/get_music_enable", callback_get_music_enable, NULL);
     wifi_attachCallback_get_binary("/get_music_index", callback_get_music_index, NULL);
+
+    sound_update();
 
     while (true) {
         service_buttons_check();
