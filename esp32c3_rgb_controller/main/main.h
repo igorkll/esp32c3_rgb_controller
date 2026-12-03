@@ -54,6 +54,9 @@ typedef struct {
     uint8_t animation_light;
     uint16_t animation_scale;
     bool animation_reverse;
+
+    bool music_enabled;
+    uint8_t music_index;
 } config_t;
 
 extern config_t currentConfig;

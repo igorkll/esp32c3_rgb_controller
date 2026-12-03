@@ -448,6 +448,79 @@ static void* callback_get_separate_all(void* user_ctx, char* content, size_t len
     return ret;
 }
 
+// ---------------------------------- sound control
+
+static tsgl_sound_output* sound_output = NULL;
+static tsgl_sound current_music;
+static bool current_music_loaded = false;
+
+static void sound_init() {
+    tsgl_sound_enableGlobalTimer(SOUND_GLOBAL_TIMER_FREQ, MAX_SOUNDS_COUNT);
+    sound_output = tsgl_sound_newLedcOutput(PIN_SPEAKER);
+}
+
+static void sound_unselect() {
+    if (current_music_loaded) {
+        tsgl_sound_free(&current_music);
+        current_music_loaded = false;
+    }
+}
+
+static void sound_select(const char* path) {
+    sound_unselect();
+
+    tsgl_sound_load_pcmEx(&current_music, SOUND_BUFFER_SIZE, 0, path, MUSIC_SAMPLERATE, 1, 1, PCM_FORMAT, USE_SOUND_DOUBLE_BUFFER);
+    tsgl_sound_setLoop(&current_music, true);
+    tsgl_sound_setOutputs(&current_music, &sound_output, 1, false);
+    tsgl_sound_setVolume(&current_music, VOLUME);
+    tsgl_sound_play(&current_music);
+
+    current_music_loaded = true;
+}
+
+static void sound_update() {
+    if (currentConfig.music_enabled) {
+        sound_unselect();
+    } else {
+        char path[MAX_PATH_LEN];
+        tsgl_funcs_slnprintf(path, MAX_PATH_LEN, "/storage/music/%i.pcm", currentConfig.music_index);
+        sound_select(path);
+    }
+}
+
+static void callback_set_music_enable(void* user_ctx, char* content, size_t len) {
+    bool enable = content[0];
+    ESP_LOGI(TAG, "set music enable: %i", (int)enable);
+    currentConfig.music_enabled = enable;
+    save_config();
+}
+
+static void callback_set_music_index(void* user_ctx, char* content, size_t len) {
+    uint8_t index = content[0];
+    ESP_LOGI(TAG, "set music index: %i", (int)index);
+    currentConfig.music_index = index;
+    save_config();
+}
+
+static void* callback_get_music_enable(void* user_ctx, char* content, size_t len, size_t* retsize) {
+    bool enable = currentConfig.music_enabled;
+    ESP_LOGI(TAG, "get music enable: %i", (int)enable);
+    
+    char* ret = malloc(1);
+    ret[0] = enable;
+    return ret;
+}
+
+static void* callback_get_music_index(void* user_ctx, char* content, size_t len, size_t* retsize) {
+    uint8_t index = currentConfig.music_index;
+    ESP_LOGI(TAG, "get music index: %i", (int)enable);
+    
+    char* ret = malloc(17);
+    itoa(index, ret, 10);
+    *retsize = strlen(ret);
+    return ret;
+}
+
 // ---------------------------------- animation control
 
 static void callback_reset_animation_all(void* user_ctx, char* content, size_t len) {
@@ -771,6 +844,8 @@ void app_main() {
 
     engine_init();
     update_engine_state();
+
+
 
     wifi_init();
     
