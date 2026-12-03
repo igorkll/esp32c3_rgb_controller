@@ -493,6 +493,7 @@ static void callback_set_music_enable(void* user_ctx, char* content, size_t len)
     ESP_LOGI(TAG, "set music enable: %i", (int)enable);
     currentConfig.music_enabled = enable;
     save_config();
+    sound_update();
 }
 
 static void callback_set_music_index(void* user_ctx, char* content, size_t len) {
@@ -500,6 +501,7 @@ static void callback_set_music_index(void* user_ctx, char* content, size_t len) 
     ESP_LOGI(TAG, "set music index: %i", (int)index);
     currentConfig.music_index = index;
     save_config();
+    sound_update();
 }
 
 static void* callback_get_music_enable(void* user_ctx, char* content, size_t len, size_t* retsize) {
@@ -901,6 +903,11 @@ void app_main() {
 
     wifi_attachCallback_post("/set_animation_reverse", callback_set_animation_reverse, NULL);
     wifi_attachCallback_get_binary("/get_animation_reverse", callback_get_animation_reverse, NULL);
+
+    wifi_attachCallback_post("/set_music_enable", callback_set_music_enable, NULL);
+    wifi_attachCallback_post("/set_music_index", callback_set_music_index, NULL);
+    wifi_attachCallback_get_binary("/get_music_enable", callback_get_music_enable, NULL);
+    wifi_attachCallback_get_binary("/get_music_index", callback_get_music_index, NULL);
 
     while (true) {
         service_buttons_check();

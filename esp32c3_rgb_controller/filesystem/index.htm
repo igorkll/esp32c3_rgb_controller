@@ -614,6 +614,15 @@
             outline: 2px solid #98ffee;
         }
 
+        .switch-yellow:checked {
+            background: #afa04c;
+            outline: 2px solid #eada61;
+        }
+
+        .switch-yellow:checked::before {
+            outline: 2px solid #fff198;
+        }
+
         .maincontainer {
             box-shadow: 0px 0px 16px #4aa54f;
             background-color: #214e23;
@@ -639,6 +648,15 @@
 
         .bluecontainer-filler-line {
             background-color: #4aa0a5;
+        }
+
+        .yellowcontainer {
+            box-shadow: 0px 0px 16px #a5904a;
+            background-color: #4e4821;
+        }
+
+        .yellowcontainer-filler-line {
+            background-color: #a5974a;
         }
 
         .loading-process {
@@ -944,6 +962,16 @@
             <input type="checkbox" id="engine-switch" class="enable-switch switch-blue">
         </div>
 
+        <div class="container yellowcontainer">
+            <div class="constsize-title">Music</div>
+
+            <div class="filler">
+                <div class="filler-line yellowcontainer-filler-line"></div>
+            </div>
+
+            <input type="checkbox" id="music-switch" class="enable-switch switch-yellow">
+        </div>
+
         <div class="big-button" id="device-settings">
             Device settings
         </div>
@@ -1227,6 +1255,14 @@
 
         engine_switch.addEventListener("change", e => {
             send("set_engine", new Uint8Array([enable_animation.checked ? 1 : 0]));
+        });
+
+        // --------------------- engine switch
+
+        const music_switch = document.getElementById("music-switch");
+
+        music_switch.addEventListener("change", e => {
+            send("set_music_enable", new Uint8Array([music_switch.checked ? 1 : 0]));
         });
 
         // --------------------- leds slider
@@ -1693,7 +1729,7 @@
         };
 
         document.addEventListener('DOMContentLoaded', () => {
-            let fetchCounter = 13;
+            let fetchCounter = 15;
             const fetchEnd = () => {
                 fetchCounter = fetchCounter - 1;
                 if (fetchCounter <= 0) {
@@ -1734,6 +1770,12 @@
             fetchCallbackBinary("get_engine", data => {
                 const bytes = new Uint8Array(data);
                 engine_switch.checked = bytes[0];
+                fetchEnd();
+            });
+
+            fetchCallbackBinary("get_music_enable", data => {
+                const bytes = new Uint8Array(data);
+                music_switch.checked = bytes[0];
                 fetchEnd();
             });
 
