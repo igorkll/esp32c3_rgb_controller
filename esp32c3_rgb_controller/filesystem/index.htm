@@ -605,70 +605,13 @@
             outline: 2px solid #ff3131;
         }
 
-        .engine-switch {
-            appearance: none;
-
-            width: 150px;
-            height: 50px;
-
-            background: #ccc;
-            border-radius: 999px;
-            outline: 2px solid #f5f5f5;
-
-            position: relative;
-            cursor: pointer;
-
-            transition: 0.2s;
-            margin: 0;
-        }
-
-        .engine-switch::before {
-            content: "";
-
-            position: absolute;
-
-            width: calc(50px - (6px * 2));
-            height: calc(50px - (6px * 2));
-
-            left: 6px;
-            top: 6px;
-
-            border-radius: 50%;
-            background: white;
-
-            transition: 0.2s;
-            outline: 2px solid #acacac;
-
-            background-image: url("icon1.png");
-            background-repeat: no-repeat;
-            background-position: center;
-            background-size: 22px 22px;
-        }
-
-        .engine-switch.en-1,
-        .engine-switch.en-2 {
+        .switch-blue:checked {
             background: #4cafa0;
             outline: 2px solid #61ead3;
         }
 
-        .engine-switch.en-1::before {
-            transform: translateX(calc(100px - 50px));
+        .switch-blue:checked::before {
             outline: 2px solid #98ffee;
-
-            background-image: url("icon2.png");
-            background-repeat: no-repeat;
-            background-position: center;
-            background-size: 22px 22px;
-        }
-
-        .engine-switch.en-2::before {
-            transform: translateX(calc(150px - 50px));
-            outline: 2px solid #98ffee;
-
-            background-image: url("icon3.png");
-            background-repeat: no-repeat;
-            background-position: center;
-            background-size: 22px 22px;
         }
 
         .maincontainer {
@@ -998,7 +941,7 @@
                 <div class="filler-line bluecontainer-filler-line"></div>
             </div>
 
-            <input type="checkbox" id="engine-switch" class="engine-switch">
+            <input type="checkbox" id="engine-switch" class="enable-switch switch-blue">
         </div>
 
         <div class="big-button" id="device-settings">
@@ -1109,30 +1052,6 @@
                     }
                 }
             });
-        }
-
-        function bindMultiSwitch(element, positionsCount, changePositionCallback) {
-            let position = 0;
-
-            const updateSwitchPos = () => {
-                for (let i = 0; i < positionsCount; i++) {
-                    element.classList.remove(`en-${i}`);
-                }
-
-                element.classList.add(`en-${position}`);
-            };
-
-            element.addEventListener("click", () => {
-                position = position + 1;
-                if (position >= positionsCount) position = 0;
-                updateSwitchPos();
-                changePositionCallback(position);
-            });
-
-            return (_position) => {
-                position = _position;
-                updateSwitchPos();
-            };
         }
 
         function send(name, data="") {
@@ -1306,8 +1225,8 @@
 
         const engine_switch = document.getElementById("engine-switch");
 
-        const setEngineSwitchPosition = bindMultiSwitch(engine_switch, 3, (position) => {
-            send("set_engine", new Uint8Array([position]));
+        engine_switch.addEventListener("change", e => {
+            send("set_engine", new Uint8Array([enable_animation.checked ? 1 : 0]));
         });
 
         // --------------------- leds slider
