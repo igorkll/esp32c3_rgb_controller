@@ -1368,6 +1368,635 @@ static void animation_49(size_t i, float pos, double t) {
 }
 
 // --------------------------------------------------
+// 50. Warm White Classic
+// --------------------------------------------------
+
+static void animation_50(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 2.2f);
+
+    uint32_t seed = hash32((uint32_t)bulb * 73856093u);
+    float variation = hash01(seed);
+    float shimmer = wave(t * 0.025 + bulb * 0.21f);
+
+    float brightness = 0.72f +
+        variation * 0.10f +
+        shimmer * 0.06f;
+
+    set_led(i, 22.0f + variation * 5.0f, 65, brightness);
+}
+
+// --------------------------------------------------
+// 51. Cool White Pearl
+// --------------------------------------------------
+
+static void animation_51(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 1.7f);
+
+    uint32_t seed = hash32((uint32_t)bulb * 19349663u);
+
+    float variation = hash01(seed);
+    float shimmer = wave(t * 0.035 + bulb * 0.31f);
+
+    float brightness = 0.67f +
+        variation * 0.12f +
+        shimmer * 0.08f;
+
+    set_led(i, 155, 22, brightness);
+}
+
+// --------------------------------------------------
+// 52. RGBW Holiday
+// --------------------------------------------------
+
+static void animation_52(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 9.0f);
+    float local = mod_positive(pos, 9.0f);
+
+    if (local < 1.15f || local > 7.85f) {
+        float hue;
+
+        switch ((group % 4 + 4) % 4) {
+            case 0: hue = 0;   break;
+            case 1: hue = 85;  break;
+            case 2: hue = 155; break;
+            default: hue = 42; break;
+        }
+
+        float brightness = 0.72f +
+            wave(t * 0.045 + group * 0.7f) * 0.25f;
+
+        set_led(i, hue, 255, brightness);
+    } else {
+        float brightness = 0.72f +
+            wave(t * 0.025 + group * 0.5f) * 0.05f;
+
+        set_led(i, 28, 55, brightness);
+    }
+}
+
+// --------------------------------------------------
+// 53. Holiday Plaid
+// --------------------------------------------------
+
+static void animation_53(size_t i, float pos, double t) {
+    int cell = (int)floorf(pos / 3.2f);
+    int band = (int)floorf(pos / 12.8f);
+
+    float local = mod_positive(pos, 12.8f);
+
+    float pulse = 0.78f +
+        wave(t * 0.025 + cell * 0.4f) * 0.12f;
+
+    if (local < 0.42f ||
+        (cell % 4 == 0 && local > 6.0f && local < 6.45f)) {
+
+        set_led(i, 42, 230, 0.9f);
+        return;
+    }
+
+    int color = (cell + band) % 4;
+
+    switch (color) {
+        case 0:
+        case 2:
+            set_led(i, 0, 245, pulse);
+            break;
+
+        default:
+            set_led(i, 88, 245, pulse);
+            break;
+    }
+}
+
+// --------------------------------------------------
+// 54. Sparkling Beams
+// --------------------------------------------------
+
+static void animation_54(size_t i, float pos, double t) {
+    const float period = 20.0f;
+
+    float local = mod_positive(pos, period);
+
+    float headA = mod_positive(t * 0.45, period);
+    float headB = mod_positive(period - t * 0.31, period);
+
+    float da = fabsf(local - headA);
+    float db = fabsf(local - headB);
+
+    if (da > period * 0.5f)
+        da = period - da;
+
+    if (db > period * 0.5f)
+        db = period - db;
+
+    float beamA = expf(-da * da * 0.9f);
+    float beamB = expf(-db * db * 0.9f);
+
+    float beam = fmaxf(beamA, beamB);
+
+    float brightness = 0.14f + beam * 0.82f;
+    float saturation = 220.0f - beam * 190.0f;
+
+    set_led(i, 38, saturation, brightness);
+}
+
+// --------------------------------------------------
+// 55. Spring Pastel Gradient
+// --------------------------------------------------
+
+static void animation_55(size_t i, float pos, double t) {
+    static const float palette[] = {
+        95, 125, 155, 185, 215, 245, 280
+    };
+
+    double q = mod_positive(
+        pos * 0.035f + t * 0.006,
+        6.0f
+    );
+
+    int index = (int)floor(q);
+    float fraction = (float)(q - index);
+
+    float hue = palette[index] +
+        (palette[index + 1] - palette[index]) * fraction;
+
+    float brightness = 0.76f +
+        wave(t * 0.02 + pos * 0.01f) * 0.06f;
+
+    set_led(i, hue, 115, brightness);
+}
+
+// --------------------------------------------------
+// 56. Level Increase Flash
+// --------------------------------------------------
+
+static void animation_56(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 5.0f);
+
+    float phase = mod_positive(
+        t * 0.14 + group * 0.11f,
+        1.0f
+    );
+
+    int level = (int)floorf(phase * 5.0f);
+
+    float brightness = 0.16f + level * 0.18f;
+
+    if (phase > 0.92f) {
+        brightness *= 1.0f - (phase - 0.92f) * 10.0f;
+    }
+
+    float hue = (group % 2) ? 0.0f : 42.0f;
+
+    set_led(i, hue, 245, brightness);
+}
+
+// --------------------------------------------------
+// 57. Waterfall Cascade
+// --------------------------------------------------
+
+static void animation_57(size_t i, float pos, double t) {
+    int lane = (int)floorf(pos / 5.0f);
+    float local = mod_positive(pos, 5.0f);
+
+    float head = mod_positive(
+        t * 0.48 + lane * 1.37,
+        5.0f
+    );
+
+    float distance = local - head;
+
+    float front = expf(-fabsf(distance) * 1.5f);
+
+    float tail = local < head
+        ? expf(-(head - local) * 0.55f)
+        : 0.0f;
+
+    float brightness = 0.035f +
+        front * 0.67f +
+        tail * 0.23f;
+
+    float hue = (lane % 2) ? 155.0f : 170.0f;
+
+    set_led(i, hue, 90, brightness);
+}
+
+// --------------------------------------------------
+// 58. Glow Mosaic
+// --------------------------------------------------
+
+static void animation_58(size_t i, float pos, double t) {
+    static const float palette[] = {
+        0, 34, 85, 145, 170, 205, 235
+    };
+
+    int group = (int)floorf(pos / 2.0f);
+
+    uint32_t seed = hash32(
+        (uint32_t)group * 92821u
+    );
+
+    int color = (int)(seed % 7u);
+
+    float brightness = 0.48f +
+        wave(t * 0.022 + group * 0.41f) * 0.12f;
+
+    set_led(i, palette[color], 225, brightness);
+}
+
+// --------------------------------------------------
+// 59. White Snow
+// --------------------------------------------------
+
+static void animation_59(size_t i, float pos, double t) {
+    int cluster = (int)floorf(pos / 1.8f);
+
+    uint32_t seed = hash32(
+        (uint32_t)cluster * 1234567u
+    );
+
+    float random = hash01(seed);
+
+    float brightness = 0.20f +
+        random * 0.30f +
+        wave(t * 0.025 + cluster * 0.48f) * 0.18f;
+
+    float saturation = 18.0f;
+
+    if (random > 0.82f) {
+        brightness += 0.20f;
+        saturation = 5.0f;
+    }
+
+    set_led(i, 155, saturation, brightness);
+}
+
+// --------------------------------------------------
+// 60. Updown
+// --------------------------------------------------
+
+static void animation_60(size_t i, float pos, double t) {
+    float length = (float)currentConfig.led_count *
+        get_scale();
+
+    if (length <= 0.0f)
+        return;
+
+    float position = pos / length;
+
+    if (position > 1.0f)
+        position = 1.0f;
+
+    float hue = 170.0f + position * 86.0f;
+
+    float brightness = 0.76f +
+        wave(t * 0.03 + position * PI2) * 0.08f;
+
+    set_led(i, hue, 225, brightness);
+}
+
+// --------------------------------------------------
+// 61. Winter Tricolor
+// --------------------------------------------------
+
+static void animation_61(size_t i, float pos, double t) {
+    int band = (int)floorf(pos / 4.0f);
+
+    float hue;
+    float saturation;
+
+    switch ((band % 3 + 3) % 3) {
+        case 0:
+            hue = 170;
+            saturation = 245;
+            break;
+
+        case 1:
+            hue = 0;
+            saturation = 0;
+            break;
+
+        default:
+            hue = 0;
+            saturation = 245;
+            break;
+    }
+
+    float brightness = 0.72f +
+        wave(t * 0.025 + band * 0.3f) * 0.10f;
+
+    set_led(i, hue, saturation, brightness);
+}
+
+// --------------------------------------------------
+// 62. RGBW Split
+// --------------------------------------------------
+
+static void animation_62(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 12.0f);
+    float local = mod_positive(pos, 12.0f);
+
+    float brightness = 0.66f +
+        wave(t * 0.025 + group * 0.77f) * 0.14f;
+
+    if (local < 6.0f) {
+        set_led(i, 28, 45, brightness);
+        return;
+    }
+
+    float hue;
+
+    switch ((group % 4 + 4) % 4) {
+        case 0: hue = 0;   break;
+        case 1: hue = 85;  break;
+        case 2: hue = 155; break;
+        default: hue = 205; break;
+    }
+
+    set_led(i, hue, 245, brightness);
+}
+
+// --------------------------------------------------
+// 63. Pastel Mosaic
+// --------------------------------------------------
+
+static void animation_63(size_t i, float pos, double t) {
+    static const float palette[] = {
+        130, 155, 180, 205, 225, 245, 12
+    };
+
+    int group = (int)floorf(pos / 2.8f);
+
+    uint32_t seed = hash32(
+        (uint32_t)group * 73856093u
+    );
+
+    int color = (int)(seed % 7u);
+
+    float brightness = 0.68f +
+        wave(t * 0.03 + group * 0.53f) * 0.09f;
+
+    set_led(i, palette[color], 105, brightness);
+}
+
+// --------------------------------------------------
+// 64. Ruby Velvet
+// --------------------------------------------------
+
+static void animation_64(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 9.0f);
+    float local = mod_positive(pos, 9.0f);
+
+    float glow = wave(t * 0.025 + group * 0.7f);
+
+    if (local < 0.65f || local > 8.35f) {
+        set_led(i, 36, 210, 0.92f);
+    } else {
+        float brightness = 0.55f + glow * 0.14f;
+
+        set_led(i, 0, 245, brightness);
+    }
+}
+
+// --------------------------------------------------
+// 65. Emerald Champagne
+// --------------------------------------------------
+
+static void animation_65(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 10.0f);
+    float local = mod_positive(pos, 10.0f);
+
+    float pulse = 0.80f +
+        wave(t * 0.035 + group * 0.65f) * 0.15f;
+
+    if (local < 0.9f || local > 9.1f) {
+        set_led(i, 36, 180, 0.95f);
+    } else if (local > 4.0f && local < 5.0f) {
+        set_led(i, 42, 20, 1.0f);
+    } else {
+        set_led(i, 88, 245, pulse);
+    }
+}
+
+// --------------------------------------------------
+// 66. Sapphire Silver
+// --------------------------------------------------
+
+static void animation_66(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 10.0f);
+    float local = mod_positive(pos, 10.0f);
+
+    float pulse = 0.72f +
+        wave(t * 0.025 + group * 0.8f) * 0.12f;
+
+    if (local < 1.0f || local > 9.0f) {
+        set_led(i, 155, 18, 0.95f);
+    } else if (local > 4.5f && local < 5.5f) {
+        set_led(i, 155, 0, 1.0f);
+    } else {
+        set_led(i, 170, 245, pulse);
+    }
+}
+
+// --------------------------------------------------
+// 67. Rose Champagne
+// --------------------------------------------------
+
+static void animation_67(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 8.0f);
+    float local = mod_positive(pos, 8.0f);
+
+    float pulse = 0.75f +
+        wave(t * 0.025 + group * 0.4f) * 0.12f;
+
+    if (local < 4.0f) {
+        set_led(i, 245, 155, pulse);
+    } else {
+        set_led(i, 30, 115, pulse);
+    }
+}
+
+// --------------------------------------------------
+// 68. Violet Ice
+// --------------------------------------------------
+
+static void animation_68(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 8.0f);
+    float local = mod_positive(pos, 8.0f);
+
+    float pulse = 0.65f +
+        wave(t * 0.035 + group * 0.55f) * 0.16f;
+
+    if (local < 1.0f || local > 7.0f) {
+        set_led(i, 155, 15, 0.95f);
+    } else if (local > 3.5f && local < 4.5f) {
+        set_led(i, 185, 25, 1.0f);
+    } else {
+        set_led(i, 215, 205, pulse);
+    }
+}
+
+// --------------------------------------------------
+// 69. Pearl Garland
+// --------------------------------------------------
+
+static void animation_69(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 7.0f);
+    float local = mod_positive(pos, 7.0f);
+
+    float distance = fabsf(local - 3.5f);
+
+    float pearl = 1.0f -
+        distance / 3.5f;
+
+    float brightness = 0.28f +
+        powf(pearl, 4.0f) * 0.68f;
+
+    brightness *= 0.92f +
+        wave(t * 0.025 + group * 0.7f) * 0.08f;
+
+    if (pearl > 0.78f) {
+        set_led(i, 155, 12, brightness);
+    } else {
+        set_led(i, 34, 155, brightness);
+    }
+}
+
+// --------------------------------------------------
+// 70. Color Carousel
+// --------------------------------------------------
+
+static void animation_70(size_t i, float pos, double t) {
+    static const float palette[] = {
+        0, 42, 85, 145, 170, 205, 235
+    };
+
+    int block = (int)floorf(pos / 4.5f);
+    int advance = (int)floor(t * 0.004);
+
+    int color = (block + advance) % 7;
+
+    float brightness = 0.70f +
+        wave(t * 0.02 + block * 0.3f) * 0.08f;
+
+    set_led(i, palette[color], 235, brightness);
+}
+
+// --------------------------------------------------
+// 71. Dual White Weave
+// --------------------------------------------------
+
+static void animation_71(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 3.0f);
+
+    float phase = wave(
+        t * 0.035 + group * 0.75f
+    );
+
+    float brightness = 0.66f + phase * 0.18f;
+
+    if ((group % 2) == 0) {
+        set_led(i, 27, 55, brightness);
+    } else {
+        set_led(i, 155, 22, brightness);
+    }
+}
+
+// --------------------------------------------------
+// 72. Warm Color Crossfade
+// --------------------------------------------------
+
+static void animation_72(size_t i, float pos, double t) {
+    int group = (int)floorf(pos / 6.0f);
+
+    float phase = wave(
+        t * 0.03 + group * 0.67f
+    );
+
+    float colorHue;
+
+    switch ((group % 4 + 4) % 4) {
+        case 0: colorHue = 0;   break;
+        case 1: colorHue = 85;  break;
+        case 2: colorHue = 155; break;
+        default: colorHue = 205; break;
+    }
+
+    float hue = 28.0f +
+        (colorHue - 28.0f) * phase;
+
+    float saturation = 45.0f +
+        210.0f * phase;
+
+    float brightness = 0.55f +
+        phase * 0.28f;
+
+    set_led(i, hue, saturation, brightness);
+}
+
+// --------------------------------------------------
+// 73. Seasonal Palette Shift
+// --------------------------------------------------
+
+static void animation_73(size_t i, float pos, double t) {
+    static const float palettes[4][4] = {
+        {  0,  36,   0,  42 },
+        { 85,  42,  95,  36 },
+        {170, 155, 195, 180 },
+        {235, 250, 220,  30 }
+    };
+
+    int group = (int)floorf(pos / 4.0f);
+    int cell = group % 4;
+
+    double stage = mod_positive(t * 0.003, 4.0f);
+
+    int from = (int)floor(stage);
+    int to = (from + 1) % 4;
+
+    float mix = (float)(stage - from);
+
+    float hueA = palettes[from][cell];
+    float hueB = palettes[to][cell];
+
+    float delta = hueB - hueA;
+
+    if (delta > 128.0f)
+        delta -= 256.0f;
+
+    if (delta < -128.0f)
+        delta += 256.0f;
+
+    float hue = hueA + delta * mix;
+
+    float brightness = 0.72f +
+        wave(t * 0.02 + group * 0.3f) * 0.08f;
+
+    set_led(i, hue, 225, brightness);
+}
+
+// --------------------------------------------------
+// 74. Factory Combination
+// --------------------------------------------------
+
+static void animation_74(size_t i, float pos, double t) {
+    int stage = (int)floorf(
+        mod_positive(t * 0.006, 8.0f)
+    );
+
+    switch (stage) {
+        case 0: animation_53(i, pos, t); break;
+        case 1: animation_54(i, pos, t); break;
+        case 2: animation_55(i, pos, t); break;
+        case 3: animation_57(i, pos, t); break;
+        case 4: animation_58(i, pos, t); break;
+        case 5: animation_59(i, pos, t); break;
+        case 6: animation_60(i, pos, t); break;
+        default: animation_73(i, pos, t); break;
+    }
+}
+
+// --------------------------------------------------
 // Animation dispatcher
 // --------------------------------------------------
 
@@ -1429,6 +2058,32 @@ static void animation_led(
         case 47: animation_47(index, pos, t); break;
         case 48: animation_48(index, pos, t); break;
         case 49: animation_49(index, pos, t); break;
+
+        case 50: animation_50(index, pos, t); break;
+        case 51: animation_51(index, pos, t); break;
+        case 52: animation_52(index, pos, t); break;
+        case 53: animation_53(index, pos, t); break;
+        case 54: animation_54(index, pos, t); break;
+        case 55: animation_55(index, pos, t); break;
+        case 56: animation_56(index, pos, t); break;
+        case 57: animation_57(index, pos, t); break;
+        case 58: animation_58(index, pos, t); break;
+        case 59: animation_59(index, pos, t); break;
+        case 60: animation_60(index, pos, t); break;
+        case 61: animation_61(index, pos, t); break;
+        case 62: animation_62(index, pos, t); break;
+        case 63: animation_63(index, pos, t); break;
+        case 64: animation_64(index, pos, t); break;
+        case 65: animation_65(index, pos, t); break;
+        case 66: animation_66(index, pos, t); break;
+        case 67: animation_67(index, pos, t); break;
+        case 68: animation_68(index, pos, t); break;
+        case 69: animation_69(index, pos, t); break;
+        case 70: animation_70(index, pos, t); break;
+        case 71: animation_71(index, pos, t); break;
+        case 72: animation_72(index, pos, t); break;
+        case 73: animation_73(index, pos, t); break;
+        case 74: animation_74(index, pos, t); break;
     }
 }
 
