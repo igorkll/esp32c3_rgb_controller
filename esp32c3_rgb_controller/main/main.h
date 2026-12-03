@@ -25,6 +25,10 @@
 #include <freertos/semphr.h>
 #include <freertos/timers.h>
 
+#include <TSGL.h>
+#include <TSGL_sound.h>
+#include <TSGL_funcs.h>
+
 typedef enum {
     Engine_state_off,
     Engine_state_on

@@ -515,7 +515,7 @@ static void* callback_get_music_enable(void* user_ctx, char* content, size_t len
 
 static void* callback_get_music_index(void* user_ctx, char* content, size_t len, size_t* retsize) {
     uint8_t index = currentConfig.music_index;
-    ESP_LOGI(TAG, "get music index: %i", (int)enable);
+    ESP_LOGI(TAG, "get music index: %i", (int)index);
     
     char* ret = malloc(17);
     itoa(index, ret, 10);
@@ -837,6 +837,8 @@ void app_main() {
         ESP_LOGE(TAG, "failed to init filesystem");
         deadlock();
     }
+
+    sound_init();
     
     nvs_init();
     load_config();
