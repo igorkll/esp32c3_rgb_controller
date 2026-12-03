@@ -61,9 +61,7 @@ static bool boot_button_is_pressed() {
 static void service_buttons_check() {
     if (boot_button_is_pressed()) {
         ESP_LOGE(TAG, "reset settings...");
-
         remove(config_path);
-        esp_restart();
 
         if (update_ledstrip_mutex) xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
         ledstrip_setLight(16);
@@ -81,6 +79,7 @@ static void service_buttons_check() {
         ledstrip_flush();
         if (update_ledstrip_mutex) xSemaphoreGive(update_ledstrip_mutex);
 
+        esp_restart();
         while (true) wait(1000);
     }
 }
