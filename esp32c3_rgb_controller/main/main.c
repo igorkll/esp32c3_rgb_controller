@@ -34,6 +34,9 @@ static config_t defaultConfig = {
 static SemaphoreHandle_t update_ledstrip_mutex = NULL;
 static SemaphoreHandle_t update_engine_mutex = NULL;
 
+static tsgl_sound current_music;
+static bool current_music_loaded = false;
+
 static void wait(float milliseconds) {
     uint32_t ticks = milliseconds / portTICK_PERIOD_MS;
     if (ticks < 1) ticks = 1;
@@ -147,6 +150,7 @@ static void load_config() {
 }
 
 static void save_config() {
+    if (current_music_loaded) tsgl_sound_stop(&current_music);
     ESP_LOGI(TAG, "saving config...");
     FILE* file = fopen(config_path, "wb");
     if (file) {
@@ -156,6 +160,7 @@ static void save_config() {
     } else {
         ESP_LOGE(TAG, "failed to save config");
     }
+    if (current_music_loaded) tsgl_sound_play(&current_music);
 }
 
 static void deadlock() {
@@ -463,8 +468,6 @@ static void* callback_get_separate_all(void* user_ctx, char* content, size_t len
 // ---------------------------------- sound control
 
 static tsgl_sound_output* sound_output = NULL;
-static tsgl_sound current_music;
-static bool current_music_loaded = false;
 
 static void sound_init() {
     tsgl_sound_enableGlobalTimer(SOUND_GLOBAL_TIMER_FREQ, MAX_SOUNDS_COUNT);
