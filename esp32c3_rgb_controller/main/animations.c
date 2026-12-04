@@ -5007,7 +5007,7 @@ static unsigned animation_collection_pick(
 // Collection effect renderer
 // --------------------------------------------------
 
-static __attribute__((noinline)) void animation_collection_render_effect(
+static void animation_collection_render_effect(
     size_t i,
     float pos,
     double t,
@@ -5124,6 +5124,64 @@ static __attribute__((noinline)) void animation_collection_render_effect(
 }
 
 // --------------------------------------------------
+// Collection timing: deterministic 20-60 second scenes
+// Uses the existing animation clock t from get_time().
+// No esp_timer, no extra state, no animation_process changes.
+// --------------------------------------------------
+
+static uint64_t animation_collection_timing_step(
+    double t,
+    unsigned collection,
+    uint32_t seed
+) {
+    // animation_tick() normally advances once per rendered frame.
+    // At 25 frames/sec and animation_speed == 500,
+    // t advances by 25 units per real second.
+    // A different frame rate can be accommodated by changing this value.
+    const double t_units_per_second = 25.0;
+    const double pair_duration = 80.0 * t_units_per_second;
+
+    if (collection >= 10u || !(t >= 0.0))
+        return 0u;
+
+    // Every pair contains two durations whose sum is exactly 80 seconds.
+    // Each individual duration is therefore between 20 and 60 seconds.
+    // The schedule is deterministic and depends only on t + collection seed.
+    uint64_t block = (uint64_t)floor(t / pair_duration);
+    double within_block = fmod(t, pair_duration);
+
+    uint32_t block_seed = hash32(
+        seed ^ (uint32_t)block * 0x9E3779B9u
+    );
+
+    for (unsigned pair = 0; pair < 5u; ++pair) {
+        uint32_t pair_seed = hash32(
+            block_seed ^ pair * 0x85EBCA6Bu
+        );
+
+        unsigned first_seconds = 20u + (pair_seed % 41u);
+        unsigned second_seconds = 80u - first_seconds;
+
+        double first_duration =
+            (double)first_seconds * t_units_per_second;
+        double second_duration =
+            (double)second_seconds * t_units_per_second;
+
+        if (within_block < first_duration)
+            return block * 10ULL + pair * 2u;
+
+        within_block -= first_duration;
+
+        if (within_block < second_duration)
+            return block * 10ULL + pair * 2u + 1u;
+
+        within_block -= second_duration;
+    }
+
+    return block * 10ULL + 9ULL;
+}
+
+// --------------------------------------------------
 // Thematic collection engine
 // --------------------------------------------------
 
@@ -5185,7 +5243,6 @@ static void animation_collection_render(
     const uint8_t *effects = NULL;
     unsigned count = 0u;
     unsigned strategy = 0u;
-    double interval = 12.0;
     uint32_t seed = 0u;
 
     switch (collection) {
@@ -5193,7 +5250,6 @@ static void animation_collection_render(
             effects = nature;
             count = sizeof(nature) / sizeof(nature[0]);
             strategy = 1u;
-            interval = 14.0;
             seed = 0x4E415455u;
             break;
 
@@ -5201,7 +5257,6 @@ static void animation_collection_render(
             effects = space;
             count = sizeof(space) / sizeof(space[0]);
             strategy = 2u;
-            interval = 20.0;
             seed = 0x53504143u;
             break;
 
@@ -5209,7 +5264,6 @@ static void animation_collection_render(
             effects = weather;
             count = sizeof(weather) / sizeof(weather[0]);
             strategy = 0u;
-            interval = 11.0;
             seed = 0x57454154u;
             break;
 
@@ -5217,7 +5271,6 @@ static void animation_collection_render(
             effects = technology;
             count = sizeof(technology) / sizeof(technology[0]);
             strategy = 3u;
-            interval = 8.0;
             seed = 0x54454348u;
             break;
 
@@ -5225,7 +5278,6 @@ static void animation_collection_render(
             effects = signals;
             count = sizeof(signals) / sizeof(signals[0]);
             strategy = 4u;
-            interval = 5.0;
             seed = 0x5349474Eu;
             break;
 
@@ -5233,7 +5285,6 @@ static void animation_collection_render(
             effects = fire;
             count = sizeof(fire) / sizeof(fire[0]);
             strategy = 2u;
-            interval = 12.0;
             seed = 0x46495245u;
             break;
 
@@ -5241,7 +5292,6 @@ static void animation_collection_render(
             effects = water;
             count = sizeof(water) / sizeof(water[0]);
             strategy = 1u;
-            interval = 14.0;
             seed = 0x57415452u;
             break;
 
@@ -5249,7 +5299,6 @@ static void animation_collection_render(
             effects = gradients;
             count = sizeof(gradients) / sizeof(gradients[0]);
             strategy = 3u;
-            interval = 16.0;
             seed = 0x47524144u;
             break;
 
@@ -5257,7 +5306,6 @@ static void animation_collection_render(
             effects = christmas;
             count = sizeof(christmas) / sizeof(christmas[0]);
             strategy = 2u;
-            interval = 10.0;
             seed = 0x584D4153u;
             break;
 
@@ -5265,12 +5313,15 @@ static void animation_collection_render(
             effects = party;
             count = sizeof(party) / sizeof(party[0]);
             strategy = 4u;
-            interval = 6.0;
             seed = 0x50415254u;
             break;
     }
 
-    uint64_t step = (uint64_t)floor(t / interval);
+    uint64_t step = animation_collection_timing_step(
+        t,
+        collection,
+        seed
+    );
     unsigned selected = animation_collection_pick(step, count, strategy, seed);
     animation_collection_render_effect(i, pos, t, effects[selected]);
 }
