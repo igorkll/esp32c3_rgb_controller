@@ -4606,10 +4606,724 @@ static void animation_227(size_t i, float pos, double t) {
 }
 
 // --------------------------------------------------
+// 228. Fireflies
+// --------------------------------------------------
+
+static void animation_228(size_t i, float pos, double t) {
+    int cell = (int)floorf(pos / 3.2f);
+    double q = t * 0.075 + cell * 0.173;
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)cell * 73856093u ^
+        (uint32_t)slot * 19349663u
+    );
+
+    float active = hash01(seed) > 0.73f;
+    float pulse = powf(sinf(PI * phase), 2.4f);
+    float hue = 65.0f + hash01(seed + 1u) * 28.0f;
+    float brightness = 0.008f + active * pulse * 0.88f;
+
+    set_led(i, hue, 235.0f, brightness);
+}
+
+// --------------------------------------------------
+// 229. Falling Leaves
+// --------------------------------------------------
+
+static void animation_229(size_t i, float pos, double t) {
+    int segment = (int)floorf(pos / 8.0f);
+    float local = mod_positive(pos, 8.0f);
+
+    uint32_t seed = hash32((uint32_t)segment * 92821u + 0x4C454146u);
+    float drift = mod_positive(t * (0.10 + hash01(seed) * 0.055) + hash01(seed + 1u) * 8.0f, 8.0f);
+    float distance = fabsf(local - drift);
+    float leaf = expf(-distance * 1.15f);
+    float flutter = 0.65f + wave(t * 0.13 + segment * 0.71f) * 0.35f;
+    float hue = 13.0f + hash01(seed + 2u) * 24.0f;
+    float brightness = 0.015f + leaf * flutter * 0.88f;
+
+    set_led(i, hue, 245.0f, brightness);
+}
+
+// --------------------------------------------------
+// 230. Forest Wind
+// --------------------------------------------------
+
+static void animation_230(size_t i, float pos, double t) {
+    float broad = wave(pos * 0.075f - t * 0.027);
+    float medium = wave(pos * 0.19f - t * 0.061 + broad * 0.42f);
+    float noise = animation_fx_noise(pos, t, 0.11f, 0.24f, 0xF09E5701u);
+    float canopy = animation_fx_clamp(0.12f + broad * 0.42f + medium * 0.28f + noise * 0.18f);
+
+    float hue = 78.0f + canopy * 22.0f;
+    float brightness = 0.07f + canopy * 0.78f;
+
+    set_led(i, hue, 225.0f, brightness);
+}
+
+// --------------------------------------------------
+// 231. Bioluminescence
+// --------------------------------------------------
+
+static void animation_231(size_t i, float pos, double t) {
+    float n1 = animation_fx_noise(pos, t, 0.055f, 0.37f, 0xB1010001u);
+    float n2 = animation_fx_noise(pos, t, 0.12f, 0.91f, 0xB1010002u);
+    float organisms = powf(animation_fx_clamp(n1 * 0.72f + n2 * 0.28f), 5.0f);
+    float pulse = 0.45f + wave(t * 0.035 + pos * 0.025f) * 0.55f;
+
+    float hue = 132.0f + n2 * 31.0f;
+    float brightness = 0.012f + organisms * pulse * 0.88f;
+
+    set_led(i, hue, 230.0f, brightness);
+}
+
+// --------------------------------------------------
+// 232. Starfield
+// --------------------------------------------------
+
+static void animation_232(size_t i, float pos, double t) {
+    int star = (int)floorf(pos / 1.7f);
+    double q = t * (0.035 + (star % 5) * 0.004) + star * 0.193;
+    uint64_t slot = (uint64_t)floor(q);
+    float phase = (float)(q - floor(q));
+
+    uint32_t seed = hash32(
+        (uint32_t)star * 1234567u ^
+        (uint32_t)slot * 7654321u
+    );
+
+    float visible = hash01(seed) > 0.62f;
+    float twinkle = powf(sinf(PI * phase), 5.0f);
+    float hue = 150.0f + hash01(seed + 1u) * 83.0f;
+    float brightness = 0.008f + visible * twinkle * 0.92f;
+
+    set_led(i, hue, 75.0f, brightness);
+}
+
+// --------------------------------------------------
+// 233. Nebula
+// --------------------------------------------------
+
+static void animation_233(size_t i, float pos, double t) {
+    float n1 = animation_fx_noise(pos, t, 0.018f, 0.095f, 0x0BEB0001u);
+    float n2 = animation_fx_noise(pos, t, 0.031f, 0.21f, 0x0BEB0002u);
+    float cloud = animation_fx_clamp(n1 * 0.58f + n2 * 0.42f);
+    float filament = powf(wave(pos * 0.12f - t * 0.018 + n2 * 0.6f), 3.0f);
+
+    float hue = 190.0f + cloud * 57.0f;
+    float brightness = 0.045f + cloud * 0.43f + filament * 0.36f;
+
+    set_led(i, hue, 205.0f, brightness);
+}
+
+// --------------------------------------------------
+// 234. Galaxy
+// --------------------------------------------------
+
+static void animation_234(size_t i, float pos, double t) {
+    float arm1 = wave(pos * 0.115f + sinf((float)t * 0.018f + pos * 0.025f) * 1.6f - t * 0.025);
+    float arm2 = wave(pos * 0.115f + 2.1f + sinf((float)t * 0.018f + pos * 0.025f) * 1.6f - t * 0.025);
+    float core = expf(-fabsf(pos - (float)currentConfig.led_count * get_scale() * 0.5f) * 0.012f);
+    float stars = powf(animation_fx_noise(pos, t, 0.09f, 0.9f, 0x6A1A0001u), 7.0f);
+    float light = fmaxf(arm1, arm2) * 0.48f + core * 0.22f + stars * 0.30f;
+
+    float hue = 185.0f + arm2 * 42.0f;
+    float brightness = 0.035f + animation_fx_clamp(light) * 0.86f;
+
+    set_led(i, hue, 205.0f, brightness);
+}
+
+// --------------------------------------------------
+// 235. Solar Flare
+// --------------------------------------------------
+
+static void animation_235(size_t i, float pos, double t) {
+    float base = wave(pos * 0.085f - t * 0.018);
+    float flare = powf(animation_fx_clamp(wave(pos * 0.23f - t * 0.075 + base * 0.38f)), 7.0f);
+    float noise = animation_fx_noise(pos, t, 0.31f, 0.48f, 0x501A0001u);
+    float heat = animation_fx_clamp(0.12f + base * 0.25f + flare * 0.48f + noise * 0.15f);
+
+    float hue = 4.0f + (1.0f - heat) * 39.0f;
+    float brightness = 0.07f + heat * 0.92f;
+
+    set_led(i, hue, 255.0f, brightness);
+}
+
+// --------------------------------------------------
+// 236. Sunrise
+// --------------------------------------------------
+
+static void animation_236(size_t i, float pos, double t) {
+    float cycle = mod_positive(t * 0.012, 1.0f);
+    float horizon = cycle * (float)currentConfig.led_count * get_scale();
+    float distance = pos - horizon;
+    float sun = expf(-(distance * distance) * 0.0018f);
+    float sky = wave(pos * 0.025f + 0.72f);
+
+    float hue = 145.0f - sun * 105.0f + sky * 18.0f;
+    float saturation = 205.0f - sun * 65.0f;
+    float brightness = 0.10f + sky * 0.27f + sun * 0.62f;
+
+    set_led(i, hue, saturation, brightness);
+}
+
+// --------------------------------------------------
+// 237. Day and Night
+// --------------------------------------------------
+
+static void animation_237(size_t i, float pos, double t) {
+    float day = wave(t * 0.008);
+    float local = wave(pos * 0.018f + t * 0.008);
+    float daylight = animation_fx_clamp(day * 0.72f + local * 0.28f);
+
+    float hue = 165.0f - daylight * 125.0f;
+    float saturation = 225.0f - daylight * 75.0f;
+    float brightness = 0.055f + daylight * 0.72f;
+
+    set_led(i, hue, saturation, brightness);
+}
+
+// --------------------------------------------------
+// 238. Neon Sign
+// --------------------------------------------------
+
+static void animation_238(size_t i, float pos, double t) {
+    int tube = (int)floorf(pos / 7.0f);
+    float local = mod_positive(pos, 7.0f);
+    uint32_t seed = hash32((uint32_t)tube * 92821u + 0x4E454F4Eu);
+    double q = t * 0.07 + tube * 0.37;
+    uint64_t slot = (uint64_t)floor(q);
+    uint32_t flicker_seed = hash32(seed ^ (uint32_t)slot * 68917u);
+    float glitch = hash01(flicker_seed);
+    float hue = (tube & 1) ? 213.0f : 226.0f;
+    float brightness = 0.84f;
+
+    if (glitch > 0.965f)
+        brightness = 0.08f;
+    else if (glitch > 0.91f)
+        brightness = 0.38f;
+
+    float tube_shape = 0.55f + wave(local * 0.65f + t * 0.025) * 0.45f;
+    set_led(i, hue, 245.0f, brightness * tube_shape);
+}
+
+// --------------------------------------------------
+// 239. Fluorescent Lamp
+// --------------------------------------------------
+
+static void animation_239(size_t i, float pos, double t) {
+    int lamp = (int)floorf(pos / 11.0f);
+    double q = mod_positive(t * 0.055 + lamp * 0.17f, 8.0f);
+    float startup = 0.0f;
+
+    if (q < 0.9f) {
+        startup = (q < 0.14f || (q > 0.32f && q < 0.43f) || (q > 0.61f && q < 0.68f)) ? 1.0f : 0.025f;
+    } else {
+        startup = 0.88f + wave(t * 0.035 + lamp * 0.3f) * 0.08f;
+    }
+
+    float local = mod_positive(pos, 11.0f);
+    float tube = 0.78f + wave(local * 0.23f + t * 0.018) * 0.12f;
+
+    set_led(i, 150.0f, 42.0f, startup * tube);
+}
+
+// --------------------------------------------------
+// 240. Edison Filament
+// --------------------------------------------------
+
+static void animation_240(size_t i, float pos, double t) {
+    int bulb = (int)floorf(pos / 6.0f);
+    float noise = animation_fx_noise(pos, t, 0.22f, 0.31f, 0xED150001u + (uint32_t)bulb);
+    float slow = wave(t * 0.025 + bulb * 0.57f);
+    float flicker = animation_fx_clamp(0.72f + slow * 0.18f + (noise - 0.5f) * 0.24f);
+    float hue = 22.0f + noise * 9.0f;
+
+    set_led(i, hue, 175.0f, 0.38f + flicker * 0.57f);
+}
+
+// --------------------------------------------------
+// 241. Welding Arc
+// --------------------------------------------------
+
+static void animation_241(size_t i, float pos, double t) {
+    float noise = animation_fx_noise(pos, t, 0.95f, 0.82f, 0xA2C00001u);
+    float spark = powf(noise, 9.0f);
+    float arc = powf(wave(pos * 0.38f - t * 0.13 + noise * 0.4f), 12.0f);
+    float brightness = 0.012f + spark * 0.58f + arc * 0.40f;
+    float hue = 145.0f + (1.0f - spark) * 24.0f;
+
+    set_led(i, hue, 95.0f, brightness);
+}
+
+// --------------------------------------------------
+// 242. Warning Beacon
+// --------------------------------------------------
+
+static void animation_242(size_t i, float pos, double t) {
+    float length = fmaxf((float)currentConfig.led_count * get_scale(), 1.0f);
+    float center = mod_positive(t * 0.82, length);
+    float distance = fabsf(pos - center);
+
+    if (distance > length * 0.5f)
+        distance = length - distance;
+
+    float beam = expf(-distance * 0.75f);
+    float pulse = 0.72f + wave(t * 0.10) * 0.28f;
+
+    set_led(i, 8.0f, 255.0f, 0.025f + beam * pulse * 0.95f);
+}
+
+// --------------------------------------------------
+// 243. Traffic Light
+// --------------------------------------------------
+
+static void animation_243(size_t i, float pos, double t) {
+    int signal = (int)floorf(pos / 12.0f);
+    float local = mod_positive(pos, 12.0f);
+    int lamp = (int)floorf(local / 4.0f);
+    int state = (int)floor(mod_positive(t * 0.055 + signal * 0.13f, 3.0f));
+
+    static const float colors[3] = {0.0f, 42.0f, 85.0f};
+    float brightness = (lamp == state) ? 1.0f : 0.018f;
+
+    set_led(i, colors[lamp], 255.0f, brightness);
+}
+
+// --------------------------------------------------
+// 244. Railway Signal
+// --------------------------------------------------
+
+static void animation_244(size_t i, float pos, double t) {
+    int signal = (int)floorf(pos / 8.0f);
+    float local = mod_positive(pos, 8.0f);
+    int bulb = local < 4.0f ? 0 : 1;
+    float phase = mod_positive(t * 0.035 + signal * 0.21f, 1.0f);
+    int active = phase < 0.5f ? 0 : 1;
+    float hue = bulb == 0 ? 0.0f : 85.0f;
+    float brightness = bulb == active ? 0.92f : 0.025f;
+
+    set_led(i, hue, 255.0f, brightness);
+}
+
+// --------------------------------------------------
+// 245. Heartbeat
+// --------------------------------------------------
+
+static void animation_245(size_t i, float pos, double t) {
+    double phase = mod_positive(t * 0.115, 1.0f);
+    float beat1 = expf(-powf((float)(phase - 0.105) / 0.034f, 2.0f));
+    float beat2 = expf(-powf((float)(phase - 0.255) / 0.052f, 2.0f));
+    float pulse = fmaxf(beat1, beat2 * 0.72f);
+    float spatial = 0.88f + wave(pos * 0.025f) * 0.12f;
+    float brightness = 0.025f + pulse * spatial * 0.96f;
+
+    set_led(i, 0.0f, 255.0f, brightness);
+}
+
+// --------------------------------------------------
+// Collection selector helpers
+// --------------------------------------------------
+
+static unsigned animation_collection_gcd(unsigned a, unsigned b) {
+    while (b != 0u) {
+        unsigned remainder = a % b;
+        a = b;
+        b = remainder;
+    }
+    return a;
+}
+
+static unsigned animation_collection_pick(
+    uint64_t step,
+    unsigned count,
+    unsigned strategy,
+    uint32_t seed
+) {
+    if (count <= 1u)
+        return 0u;
+
+    unsigned position = (unsigned)(step % count);
+
+    switch (strategy) {
+        case 0: // Straight sequence
+            return position;
+
+        case 1: { // Forward and backward ping-pong
+            unsigned span = count * 2u - 2u;
+            unsigned p = (unsigned)(step % span);
+            return p < count ? p : span - p;
+        }
+
+        case 2: { // Pseudo-random permutation, no repeats within each block
+            uint64_t block = step / count;
+            uint32_t block_seed = hash32(
+                seed ^ (uint32_t)block * 0x9E3779B9u
+            );
+            unsigned start = block_seed % count;
+            unsigned stride = 1u + (hash32(block_seed ^ 0x85EBCA6Bu) % (count - 1u));
+
+            while (animation_collection_gcd(stride, count) != 1u) {
+                stride++;
+                if (stride >= count)
+                    stride = 1u;
+            }
+
+            return (start + position * stride) % count;
+        }
+
+        case 3: // Alternate from both ends toward the middle
+            return (position & 1u)
+                ? count - 1u - position / 2u
+                : position / 2u;
+
+        default: { // Randomized reverse-shuffle blocks
+            uint64_t block = step / count;
+            unsigned p = (unsigned)(step % count);
+            uint32_t block_seed = hash32(
+                seed ^ (uint32_t)block * 0xC2B2AE35u
+            );
+            unsigned start = block_seed % count;
+            unsigned stride = 1u + (hash32(block_seed ^ 0x27D4EB2Fu) % (count - 1u));
+
+            while (animation_collection_gcd(stride, count) != 1u) {
+                stride++;
+                if (stride >= count)
+                    stride = 1u;
+            }
+
+            // Alternate the direction of each newly shuffled block.
+            if (block & 1u)
+                p = count - 1u - p;
+
+            return (start + p * stride) % count;
+        }
+    }
+}
+
+// --------------------------------------------------
+// Collection effect renderer
+// --------------------------------------------------
+
+static __attribute__((noinline)) void animation_collection_render_effect(
+    size_t i,
+    float pos,
+    double t,
+    unsigned effect
+) {
+    // Existing fire, water and gradient families.
+    if (effect >= 168u && effect <= 187u) {
+        animation_fire_effect(i, pos, t, effect - 168u);
+        return;
+    }
+
+    if (effect >= 188u && effect <= 207u) {
+        animation_water_effect(i, pos, t, effect - 188u);
+        return;
+    }
+
+    if (effect >= 208u && effect <= 227u) {
+        animation_gradient_effect(i, pos, t, effect - 208u);
+        return;
+    }
+
+    switch (effect) {
+        // Selected classic effects for the Party Collection.
+        case 0: animation_0(i, pos, t); break;
+        case 1: animation_1(i, pos, t); break;
+        case 6: animation_6(i, pos, t); break;
+        case 13: animation_13(i, pos, t); break;
+        case 14: animation_14(i, pos, t); break;
+        case 16: animation_16(i, pos, t); break;
+        case 18: animation_18(i, pos, t); break;
+        case 24: animation_24(i, pos, t); break;
+
+        // Christmas collection: selected traditional ornaments and bulbs.
+        case 25: animation_25(i, pos, t); break;
+        case 26: animation_26(i, pos, t); break;
+        case 27: animation_27(i, pos, t); break;
+        case 28: animation_28(i, pos, t); break;
+        case 29: animation_29(i, pos, t); break;
+        case 30: animation_30(i, pos, t); break;
+        case 31: animation_31(i, pos, t); break;
+        case 32: animation_32(i, pos, t); break;
+        case 33: animation_33(i, pos, t); break;
+        case 34: animation_34(i, pos, t); break;
+        case 35: animation_35(i, pos, t); break;
+        case 36: animation_36(i, pos, t); break;
+        case 37: animation_37(i, pos, t); break;
+        case 38: animation_38(i, pos, t); break;
+        case 39: animation_39(i, pos, t); break;
+        case 40: animation_40(i, pos, t); break;
+        case 41: animation_41(i, pos, t); break;
+        case 42: animation_42(i, pos, t); break;
+        case 43: animation_43(i, pos, t); break;
+        case 44: animation_44(i, pos, t); break;
+        case 45: animation_45(i, pos, t); break;
+        case 46: animation_46(i, pos, t); break;
+        case 47: animation_47(i, pos, t); break;
+        case 48: animation_48(i, pos, t); break;
+        case 49: animation_49(i, pos, t); break;
+
+        case 75: animation_75(i, pos, t); break;
+        case 76: animation_76(i, pos, t); break;
+        case 77: animation_77(i, pos, t); break;
+        case 78: animation_78(i, pos, t); break;
+        case 79: animation_79(i, pos, t); break;
+        case 80: animation_80(i, pos, t); break;
+        case 81: animation_81(i, pos, t); break;
+        case 82: animation_82(i, pos, t); break;
+        case 83: animation_83(i, pos, t); break;
+        case 84: animation_84(i, pos, t); break;
+        case 85: animation_85(i, pos, t); break;
+        case 86: animation_86(i, pos, t); break;
+        case 87: animation_87(i, pos, t); break;
+        case 88: animation_88(i, pos, t); break;
+        case 89: animation_89(i, pos, t); break;
+        case 90: animation_90(i, pos, t); break;
+        case 91: animation_91(i, pos, t); break;
+        case 92: animation_92(i, pos, t); break;
+        case 93: animation_93(i, pos, t); break;
+        case 94: animation_94(i, pos, t); break;
+        case 95: animation_95(i, pos, t); break;
+        case 96: animation_96(i, pos, t); break;
+        case 97: animation_97(i, pos, t); break;
+        case 98: animation_98(i, pos, t); break;
+        case 99: animation_99(i, pos, t); break;
+
+        // A few classic signal effects.
+        case 15: animation_15(i, pos, t); break;
+        case 22: animation_22(i, pos, t); break;
+
+        // New individual effects.
+        case 228: animation_228(i, pos, t); break;
+        case 229: animation_229(i, pos, t); break;
+        case 230: animation_230(i, pos, t); break;
+        case 231: animation_231(i, pos, t); break;
+        case 232: animation_232(i, pos, t); break;
+        case 233: animation_233(i, pos, t); break;
+        case 234: animation_234(i, pos, t); break;
+        case 235: animation_235(i, pos, t); break;
+        case 236: animation_236(i, pos, t); break;
+        case 237: animation_237(i, pos, t); break;
+        case 238: animation_238(i, pos, t); break;
+        case 239: animation_239(i, pos, t); break;
+        case 240: animation_240(i, pos, t); break;
+        case 241: animation_241(i, pos, t); break;
+        case 242: animation_242(i, pos, t); break;
+        case 243: animation_243(i, pos, t); break;
+        case 244: animation_244(i, pos, t); break;
+        case 245: animation_245(i, pos, t); break;
+
+        default:
+            set_led(i, 0.0f, 0.0f, 0.0f);
+            break;
+    }
+}
+
+// --------------------------------------------------
+// Thematic collection engine
+// --------------------------------------------------
+
+static void animation_collection_render(
+    size_t i,
+    float pos,
+    double t,
+    unsigned collection
+) {
+    static const uint8_t nature[] = {
+        228, 229, 230, 231, 236, 237
+    };
+
+    static const uint8_t space[] = {
+        232, 233, 234, 235, 227, 225, 221, 226
+    };
+
+    static const uint8_t weather[] = {
+        236, 237, 188, 189, 190, 196, 198, 202, 207
+    };
+
+    static const uint8_t technology[] = {
+        238, 239, 240, 241, 235
+    };
+
+    static const uint8_t signals[] = {
+        242, 243, 244, 15, 16, 22
+    };
+
+    static const uint8_t fire[] = {
+        168, 169, 170, 171, 172, 173, 174, 175, 176, 177,
+        178, 179, 180, 181, 182, 183, 184, 185, 186, 187
+    };
+
+    static const uint8_t water[] = {
+        188, 189, 190, 191, 192, 193, 194, 195, 196, 197,
+        198, 199, 200, 201, 202, 203, 204, 205, 206, 207
+    };
+
+    static const uint8_t gradients[] = {
+        208, 209, 210, 211, 212, 213, 214, 215, 216, 217,
+        218, 219, 220, 221, 222, 223, 224, 225, 226, 227
+    };
+
+    static const uint8_t christmas[] = {
+        25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+        35, 36, 37, 38, 39, 40, 41, 42, 43, 44,
+        45, 46, 47, 48, 49,
+        75, 76, 77, 78, 79, 80, 81, 82, 83, 84,
+        85, 86, 87, 88, 89, 90, 91, 92, 93, 94,
+        95, 96, 97, 98, 99
+    };
+
+    static const uint8_t party[] = {
+        0, 1, 6, 13, 14, 16, 18, 24,
+        232, 235, 238, 241, 242, 243, 244
+    };
+
+    const uint8_t *effects = NULL;
+    unsigned count = 0u;
+    unsigned strategy = 0u;
+    double interval = 12.0;
+    uint32_t seed = 0u;
+
+    switch (collection) {
+        case 0: // Nature: gentle forward/backward showcase
+            effects = nature;
+            count = sizeof(nature) / sizeof(nature[0]);
+            strategy = 1u;
+            interval = 14.0;
+            seed = 0x4E415455u;
+            break;
+
+        case 1: // Space: shuffled sequences
+            effects = space;
+            count = sizeof(space) / sizeof(space[0]);
+            strategy = 2u;
+            interval = 20.0;
+            seed = 0x53504143u;
+            break;
+
+        case 2: // Weather: continuous chronological cycle
+            effects = weather;
+            count = sizeof(weather) / sizeof(weather[0]);
+            strategy = 0u;
+            interval = 11.0;
+            seed = 0x57454154u;
+            break;
+
+        case 3: // Technology: alternate from both ends
+            effects = technology;
+            count = sizeof(technology) / sizeof(technology[0]);
+            strategy = 3u;
+            interval = 8.0;
+            seed = 0x54454348u;
+            break;
+
+        case 4: // Signals: deterministic pseudo-random sequence
+            effects = signals;
+            count = sizeof(signals) / sizeof(signals[0]);
+            strategy = 4u;
+            interval = 5.0;
+            seed = 0x5349474Eu;
+            break;
+
+        case 5: // Fire: randomized permutation of all fire scenes
+            effects = fire;
+            count = sizeof(fire) / sizeof(fire[0]);
+            strategy = 2u;
+            interval = 12.0;
+            seed = 0x46495245u;
+            break;
+
+        case 6: // Water: slow ping-pong through liquid scenes
+            effects = water;
+            count = sizeof(water) / sizeof(water[0]);
+            strategy = 1u;
+            interval = 14.0;
+            seed = 0x57415452u;
+            break;
+
+        case 7: // Gradients: alternate from both ends
+            effects = gradients;
+            count = sizeof(gradients) / sizeof(gradients[0]);
+            strategy = 3u;
+            interval = 16.0;
+            seed = 0x47524144u;
+            break;
+
+        case 8: // Christmas: shuffled festive scenes
+            effects = christmas;
+            count = sizeof(christmas) / sizeof(christmas[0]);
+            strategy = 2u;
+            interval = 10.0;
+            seed = 0x584D4153u;
+            break;
+
+        default: // Party: faster pseudo-random showcase
+            effects = party;
+            count = sizeof(party) / sizeof(party[0]);
+            strategy = 4u;
+            interval = 6.0;
+            seed = 0x50415254u;
+            break;
+    }
+
+    uint64_t step = (uint64_t)floor(t / interval);
+    unsigned selected = animation_collection_pick(step, count, strategy, seed);
+    animation_collection_render_effect(i, pos, t, effects[selected]);
+}
+
+// --------------------------------------------------
+// 246-255. Thematic collections
+// --------------------------------------------------
+
+static void animation_246(size_t i, float pos, double t) {
+    animation_collection_render(i, pos, t, 0u);
+}
+
+static void animation_247(size_t i, float pos, double t) {
+    animation_collection_render(i, pos, t, 1u);
+}
+
+static void animation_248(size_t i, float pos, double t) {
+    animation_collection_render(i, pos, t, 2u);
+}
+
+static void animation_249(size_t i, float pos, double t) {
+    animation_collection_render(i, pos, t, 3u);
+}
+
+static void animation_250(size_t i, float pos, double t) {
+    animation_collection_render(i, pos, t, 4u);
+}
+
+static void animation_251(size_t i, float pos, double t) {
+    animation_collection_render(i, pos, t, 5u);
+}
+
+static void animation_252(size_t i, float pos, double t) {
+    animation_collection_render(i, pos, t, 6u);
+}
+
+static void animation_253(size_t i, float pos, double t) {
+    animation_collection_render(i, pos, t, 7u);
+}
+
+static void animation_254(size_t i, float pos, double t) {
+    animation_collection_render(i, pos, t, 8u);
+}
+
+static void animation_255(size_t i, float pos, double t) {
+    animation_collection_render(i, pos, t, 9u);
+}
+
+// --------------------------------------------------
 // Animation dispatcher
 // --------------------------------------------------
 
-static void animation_led(
+static __attribute__((noinline)) void animation_led(
     size_t index,
     float pos,
     float scale,
@@ -4856,6 +5570,36 @@ static void animation_led(
         case 225: animation_225(index, pos, t); break;
         case 226: animation_226(index, pos, t); break;
         case 227: animation_227(index, pos, t); break;
+
+        case 228: animation_228(index, pos, t); break;
+        case 229: animation_229(index, pos, t); break;
+        case 230: animation_230(index, pos, t); break;
+        case 231: animation_231(index, pos, t); break;
+        case 232: animation_232(index, pos, t); break;
+        case 233: animation_233(index, pos, t); break;
+        case 234: animation_234(index, pos, t); break;
+        case 235: animation_235(index, pos, t); break;
+        case 236: animation_236(index, pos, t); break;
+        case 237: animation_237(index, pos, t); break;
+        case 238: animation_238(index, pos, t); break;
+        case 239: animation_239(index, pos, t); break;
+        case 240: animation_240(index, pos, t); break;
+        case 241: animation_241(index, pos, t); break;
+        case 242: animation_242(index, pos, t); break;
+        case 243: animation_243(index, pos, t); break;
+        case 244: animation_244(index, pos, t); break;
+        case 245: animation_245(index, pos, t); break;
+
+        case 246: animation_246(index, pos, t); break;
+        case 247: animation_247(index, pos, t); break;
+        case 248: animation_248(index, pos, t); break;
+        case 249: animation_249(index, pos, t); break;
+        case 250: animation_250(index, pos, t); break;
+        case 251: animation_251(index, pos, t); break;
+        case 252: animation_252(index, pos, t); break;
+        case 253: animation_253(index, pos, t); break;
+        case 254: animation_254(index, pos, t); break;
+        case 255: animation_255(index, pos, t); break;
     }
 }
 
