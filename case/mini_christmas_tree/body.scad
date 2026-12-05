@@ -2,13 +2,23 @@ $fn = 100;
 
 diameter = 130;
 height = 40;
-border_size = 4;
+border_size = 3;
 
 spindle_diameter = 10;
 
 change_board_size_x = 18;
 change_board_size_y = 4;
 change_board_offset_y = 1;
+
+speakergrid_size = 30;
+speakergrid_height = border_size + 1;
+speakergrid_offset_x = -diameter * 0.27;
+speakergrid_offset_y = 0;
+speakergrid_offset_z = border_size / 2;
+
+switch_width = 14.5;
+switch_height = 8.5;
+switch_offset_y = change_board_offset_y + change_board_size_y + 4;
 
 module speaker_grid(side, depth,
                     spacing    = 2.5,
@@ -52,4 +62,10 @@ difference() {
     
     translate([(diameter / 2) - (border_size / 2), 0, border_size + (change_board_size_y / 2) + change_board_offset_y])
         cube([border_size * 2, change_board_size_x, change_board_size_y], center = true);
+    
+    translate([speakergrid_offset_x, speakergrid_offset_y, speakergrid_offset_z])
+        speaker_grid(speakergrid_size, speakergrid_height);
+        
+    translate([(diameter / 2) - (border_size / 2), 0, border_size + (switch_height / 2) + switch_offset_y])
+        cube([border_size * 2, switch_width, switch_height], center = true);
 }
