@@ -2,7 +2,7 @@ $fn = 100;
 
 diameter = 130;
 height = 40;
-border_size = 3;
+border_size = 4;
 
 spindle_diameter = 10;
 
@@ -19,6 +19,12 @@ speakergrid_offset_z = border_size / 2;
 switch_width = 14.5;
 switch_height = 8.5;
 switch_offset_y = change_board_offset_y + change_board_size_y + 4;
+
+screw_d = 2.4;
+screw_h = 20;
+screw_count = 6;
+screw_offset = 8;
+screw_radius = (diameter / 2) - (border_size / 2);
 
 module speaker_grid(side, depth,
                     spacing    = 2.5,
@@ -42,7 +48,6 @@ module speaker_grid(side, depth,
     }
 }
 
-// Центральное отверстие
 difference() {
     cylinder(h = height, d = diameter);
 
@@ -68,4 +73,13 @@ difference() {
         
     translate([(diameter / 2) - (border_size / 2), 0, border_size + (switch_height / 2) + switch_offset_y])
         cube([border_size * 2, switch_width, switch_height], center = true);
+       
+    for (i = [0 : screw_count - 1]) {
+        rotate([0, 0, i * 360 / screw_count])
+            translate([screw_radius, 0, height - screw_h])
+                cylinder(
+                    h = screw_h + 1,
+                    d = screw_d
+                );
+    }
 }
