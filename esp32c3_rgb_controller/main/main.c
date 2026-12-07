@@ -16,7 +16,7 @@ static config_t defaultConfig = {
     .led_count = DEFAULT_LED_COUNT,
     .led_light = DEFAULT_LIGHT_LEVEL,
     .led_state = true,
-    .engine_state = Engine_state_on,
+    .engine_state = Engine_state_off,
     .engine_reset_counter = 0,
 
     .animation_speed = 500,
