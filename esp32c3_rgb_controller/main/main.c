@@ -137,7 +137,7 @@ static uint32_t calc_checksum(config_t* conf) {
     uint8_t* ptr = (uint8_t*)conf;
     uint32_t checksum = 0;
     for (size_t i = 0; i < (sizeof(config_t) - sizeof(uint32_t)); i++) {
-        checksum += ptr[i];
+        checksum += (ptr[i] * (i + 1));
     }
     return checksum;
 }
