@@ -178,6 +178,7 @@ static time_t time_ms() {
 // ---------------------------------- engine control
 
 static time_t engine_enabled_time = 0;
+static bool engine_enabled_time_en = false;
 
 static void update_engine_state() {
     ESP_LOGI(TAG, "update engine state");
@@ -187,14 +188,16 @@ static void update_engine_state() {
         currentConfig.engine_state = Engine_state_off;
         currentConfig.engine_reset_counter = 0;
         engine_enabled_time = 0;
+        engine_enabled_time_en = false;
         save_config();
     }
 
     switch (currentConfig.engine_state) {
         case Engine_state_off:
             ESP_LOGI(TAG, "update engine: off");
-            engine_enabled_time = 0;
             if (currentConfig.engine_reset_counter > 0) {
+                engine_enabled_time = 0;
+                engine_enabled_time_en = false;
                 currentConfig.engine_reset_counter = 0;
                 save_config();
                 ESP_LOGI(TAG, "update engine: engine_reset_counter reseted (engine disabled by user)");
@@ -204,10 +207,13 @@ static void update_engine_state() {
 
         case Engine_state_on:
             ESP_LOGI(TAG, "update engine: on");
-            currentConfig.engine_reset_counter++;
-            engine_enabled_time = time_ms();
-            save_config();
-            ESP_LOGI(TAG, "update engine: engine_reset_counter incremented: %i", currentConfig.engine_reset_counter);
+            if (!engine_enabled_time_en) {
+                currentConfig.engine_reset_counter++;
+                engine_enabled_time = time_ms();
+                engine_enabled_time_en = true;
+                save_config();
+                ESP_LOGI(TAG, "update engine: engine_reset_counter incremented: %i", currentConfig.engine_reset_counter);
+            }
             engine_setState(true);
             break;
     }
@@ -1022,10 +1028,11 @@ void app_main() {
             wifi_reloadSettings();
         }
 
-        if (currentConfig.engine_reset_counter > 0 && time_ms() - engine_enabled_time >= AUTO_ENGINE_OFF_RESET_TIME_MS) {
+        if (currentConfig.engine_reset_counter > 0 && engine_enabled_time_en && time_ms() - engine_enabled_time >= AUTO_ENGINE_OFF_RESET_TIME_MS) {
             ESP_LOGI(TAG, "update engine: engine_reset_counter reseted (timeout): %i", currentConfig.engine_reset_counter);
             currentConfig.engine_reset_counter = 0;
             engine_enabled_time = 0;
+            engine_enabled_time_en = false;
             save_config();
         }
 
