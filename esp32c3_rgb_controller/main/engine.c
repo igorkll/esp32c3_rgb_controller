@@ -11,6 +11,13 @@ void engine_init() {
     gpio_config(&io_conf);
 }
 
+static bool saved_state = false;
+
 void engine_setState(bool state) {
     gpio_set_level(PIN_ENGINE, state ? ENGINE_ENABLED_LEVEL : ENGINE_DISABLED_LEVEL);
+    saved_state = state;
+}
+
+bool engine_getState() {
+    return saved_state;
 }

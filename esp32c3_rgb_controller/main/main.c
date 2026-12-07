@@ -207,7 +207,7 @@ static void update_engine_state() {
 
         case Engine_state_on:
             ESP_LOGI(TAG, "update engine: on");
-            if (!engine_enabled_time_en) {
+            if (!engine_getState()) {
                 currentConfig.engine_reset_counter++;
                 engine_enabled_time = time_ms();
                 engine_enabled_time_en = true;
