@@ -180,9 +180,7 @@ static time_t time_ms() {
 static time_t engine_enabled_time = 0;
 static bool engine_enabled_time_en = false;
 
-static void update_engine_state() {
-    ESP_LOGI(TAG, "update engine state");
-
+static void engine_before_first_run_check() {
     if (currentConfig.engine_reset_counter >= AUTO_ENGINE_OFF_CRASH_COUNT) {
         ESP_LOGI(TAG, "update engine: engine disabled by counter: %i", currentConfig.engine_reset_counter);
         currentConfig.engine_state = Engine_state_off;
@@ -191,6 +189,10 @@ static void update_engine_state() {
         engine_enabled_time_en = false;
         save_config();
     }
+}
+
+static void update_engine_state() {
+    ESP_LOGI(TAG, "update engine state");
 
     switch (currentConfig.engine_state) {
         case Engine_state_off:
@@ -932,9 +934,8 @@ void app_main() {
     update_animation_state();
 
     engine_init();
+    engine_before_first_run_check();
     update_engine_state();
-
-
 
     wifi_init();
     
