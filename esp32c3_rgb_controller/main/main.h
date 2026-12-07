@@ -39,7 +39,7 @@ typedef struct {
     uint8_t led_light;
     bool led_state;
     Engine_state engine_state;
-    bool engine_reset_counter;
+    uint8_t engine_reset_counter;
 
     uint8_t primary_color[3];
     uint8_t other_colors[MAX_LED_COUNT * 3];

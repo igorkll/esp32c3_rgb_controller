@@ -62,24 +62,29 @@ static bool boot_button_is_pressed() {
 static void service_buttons_check() {
     if (boot_button_is_pressed()) {
         ESP_LOGE(TAG, "reset settings...");
+        filesystem_init();
         remove(config_path);
 
-        if (update_ledstrip_mutex) xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
-        ledstrip_setLight(16);
-        for (size_t i = 0; i < 3; i++) {
-            ledstrip_clear(255, 0, 0);
-            ledstrip_flush();
-            wait(500);
+        ESP_LOGE(TAG, "try show reset process");
+        if (update_ledstrip_mutex) {
+            xSemaphoreTake(update_ledstrip_mutex, portMAX_DELAY);
+            ledstrip_setLight(16);
+            for (size_t i = 0; i < 3; i++) {
+                ledstrip_clear(255, 0, 0);
+                ledstrip_flush();
+                wait(500);
 
-            ledstrip_clear(255, 255, 0);
+                ledstrip_clear(255, 255, 0);
+                ledstrip_flush();
+                wait(500);
+            }
+
+            ledstrip_clear(0, 0, 0);
             ledstrip_flush();
-            wait(500);
+            xSemaphoreGive(update_ledstrip_mutex);
         }
 
-        ledstrip_clear(0, 0, 0);
-        ledstrip_flush();
-        if (update_ledstrip_mutex) xSemaphoreGive(update_ledstrip_mutex);
-
+        ESP_LOGE(TAG, "reboot");
         esp_restart();
         while (true) wait(1000);
     }

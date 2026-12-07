@@ -4,7 +4,12 @@
 #include <esp_spiffs.h>
 #include "filesystem.h"
 
+static bool fs_inited = false;
+static bool fs_first_result = false;
+
 bool filesystem_init() {
+    if (fs_inited) return fs_first_result;
+
     esp_vfs_spiffs_conf_t fs_config = {
         .base_path = "/storage",
         .partition_label = "storage",
@@ -22,7 +27,9 @@ bool filesystem_init() {
     bool ok1 = esp_vfs_spiffs_register(&fs_config) == ESP_OK;
     bool ok2 = esp_vfs_spiffs_register(&fs_config2) == ESP_OK;
 
-    return ok1 && ok2;
+    fs_inited = true;
+    fs_first_result = ok1 && ok2;
+    return fs_first_result;
 }
 
 void* filesystem_readFileToHeap(const char* path) {
