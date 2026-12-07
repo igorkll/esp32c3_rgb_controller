@@ -133,25 +133,44 @@ static void set_wifi_passwd(const char* passwd) {
     currentConfig.wifi_passwd[WIFI_MAX_PASSWD_LEN - 1] = '\0';
 }
 
+static uint32_t calc_checksum(config_t* conf) {
+    uint8_t* ptr = (uint8_t*)conf;
+    uint32_t checksum = 0;
+    for (size_t i = 0; i < (sizeof(config_t) - sizeof(uint32_t)); i++) {
+        checksum += ptr[i];
+    }
+    return checksum;
+}
+
+static void load_def_config() {
+    memset(&currentConfig, 0, sizeof(config_t));
+
+    for (size_t i = 0; i < DEFAULT_LED_COUNT; i++) {
+        defaultConfig.animation_enabled[i] = DEFAULT_ANIMATION_ENABLED;
+        defaultConfig.animation_mode[i] = DEFAULT_ANIMATION_MODE;
+    }
+
+    memcpy(&currentConfig, &defaultConfig, sizeof(config_t));
+    set_wifi_ssid(WIFI_NAME);
+    set_wifi_passwd(WIFI_PASSWORD);
+    ESP_LOGI(TAG, "loaded default config!");
+}
+
 static void load_config() {
     ESP_LOGI(TAG, "loading config...");
     FILE* file = fopen(config_path, "rb");
     if (file) {
-        fread(&currentConfig, 1, sizeof(config_t), file);
+        size_t readed_bytes = fread(&currentConfig, 1, sizeof(config_t), file);
         fclose(file);
-        ESP_LOGI(TAG, "config loaded!");
-    } else {
-        memset(&currentConfig, 0, sizeof(config_t));
 
-        for (size_t i = 0; i < DEFAULT_LED_COUNT; i++) {
-            defaultConfig.animation_enabled[i] = DEFAULT_ANIMATION_ENABLED;
-            defaultConfig.animation_mode[i] = DEFAULT_ANIMATION_MODE;
+        if (readed_bytes != sizeof(config_t) || calc_checksum(&currentConfig) != currentConfig.checksum) {
+            ESP_LOGI(TAG, "checksum invalid!");
+            load_def_config();
+        } else {
+            ESP_LOGI(TAG, "config loaded!");
         }
-
-        memcpy(&currentConfig, &defaultConfig, sizeof(config_t));
-        set_wifi_ssid(WIFI_NAME);
-        set_wifi_passwd(WIFI_PASSWORD);
-        ESP_LOGI(TAG, "loaded default config!");
+    } else {
+        load_def_config();
     }
 }
 
@@ -160,6 +179,7 @@ static void save_config() {
     ESP_LOGI(TAG, "saving config...");
     FILE* file = fopen(config_path, "wb");
     if (file) {
+        currentConfig.checksum = calc_checksum(&currentConfig);
         fwrite(&currentConfig, 1, sizeof(config_t), file);
         fclose(file);
         ESP_LOGI(TAG, "config saved!");
