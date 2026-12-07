@@ -1269,7 +1269,7 @@
         const engine_switch = document.getElementById("engine-switch");
 
         engine_switch.addEventListener("change", e => {
-            send("set_engine", new Uint8Array([enable_animation.checked ? 1 : 0]));
+            send("set_engine", new Uint8Array([engine_switch.checked ? 1 : 0]));
         });
 
         // --------------------- engine switch
